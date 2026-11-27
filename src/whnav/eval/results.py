@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 
 import pandas as pd
 
-from whnav.env.rules import COLLISION_REWARD, SUCCESS_REWARD, TOTAL_STEP_COST, Outcome
+from whnav.env.rules import Outcome
 from whnav.eval.controller import METHODS as METHODS
 
 METHOD_LABELS = dict(
@@ -74,9 +74,10 @@ class LearningCurveRow:
 
 def _episode_csv_row(row: EpisodeResult) -> dict[str, object]:
     """Check the episode outcome and return before producing its CSV row."""
+    # Use the closed form in SPEC §2.5 independently of the simulator's reward code.
     terminal_rewards = {
-        Outcome.SUCCESS.value: SUCCESS_REWARD,
-        Outcome.COLLISION.value: COLLISION_REWARD,
+        Outcome.SUCCESS.value: 1.0,
+        Outcome.COLLISION.value: -1.0,
         Outcome.DEADLINE.value: 0.0,
     }
     if row.outcome not in terminal_rewards:
@@ -85,7 +86,7 @@ def _episode_csv_row(row: EpisodeResult) -> dict[str, object]:
         raise ValueError(f"{row.scenario_id}: steps must lie within the episode horizon")
     if row.outcome == Outcome.DEADLINE.value and row.steps != row.horizon:
         raise ValueError(f"{row.scenario_id}: a deadline outcome must reach the horizon")
-    expected = terminal_rewards[row.outcome] - TOTAL_STEP_COST * row.steps / row.horizon
+    expected = terminal_rewards[row.outcome] - 0.5 * row.steps / row.horizon
     if not isclose(row.episode_return, expected, rel_tol=0.0, abs_tol=1e-9):
         raise ValueError(f"{row.scenario_id}: return {row.episode_return} should be {expected}")
     return {
@@ -94,7 +95,11 @@ def _episode_csv_row(row: EpisodeResult) -> dict[str, object]:
 
 
 def write_rows(rows: Iterable[EpisodeResult | LearningCurveRow], path: str | Path) -> None:
-    """Write one row type to CSV after validating all episode rows."""
+    """Replace a CSV after validating any episode rows.
+
+    Use one result file per split, method and training seed at
+    ``results/<split>/<method>_seed<k>.csv``.
+    """
     path = Path(path)
     data = []
     row_type = None

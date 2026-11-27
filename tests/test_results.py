@@ -32,7 +32,15 @@ def episode() -> EpisodeResult:
     )
 
 
-def test_episode_csv_round_trip(tmp_path: Path, episode: EpisodeResult) -> None:
+@pytest.mark.parametrize(
+    ("outcome", "steps", "episode_return"),
+    [("success", 2, 0.75), ("collision", 2, -1.25), ("deadline", 4, -0.5)],
+)
+def test_episode_csv_round_trip(
+    tmp_path: Path, episode: EpisodeResult, outcome: str, steps: int, episode_return: float
+) -> None:
+    """Check each terminal return and preserve CSV column names and values."""
+    episode = replace(episode, outcome=outcome, steps=steps, episode_return=episode_return)
     path = tmp_path / "test" / "planner_seed-1.csv"
     write_rows([episode], path)
 
@@ -63,6 +71,7 @@ def test_learning_curve_csv_round_trip(tmp_path: Path) -> None:
 def test_invalid_episode_leaves_existing_results_intact(
     tmp_path: Path, episode: EpisodeResult, overrides: dict[str, float | int | str], message: str
 ) -> None:
+    """Reject a malformed episode without replacing an existing result file."""
     path = tmp_path / "episodes.csv"
     write_rows([episode], path)
     original = path.read_bytes()
