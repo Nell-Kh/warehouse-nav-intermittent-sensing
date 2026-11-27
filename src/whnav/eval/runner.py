@@ -14,6 +14,7 @@ import gymnasium as gym
 import numpy as np
 
 from whnav.env.grid import Cell
+from whnav.env.rules import Outcome
 from whnav.env.scenario import Scenario
 from whnav.env.warehouse_env import WarehouseEnv
 from whnav.eval.controller import Controller, StaticInfo
@@ -40,7 +41,7 @@ class EpisodeTrace:
     steps: tuple[TraceStep, ...]
 
     def save(self, path: str | Path) -> None:
-        """Save a compressed replay as arrays readable without pickle."""
+        """Save compressed arrays readable without pickle, typically under ``replays/``."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         workers = np.asarray([step.worker_positions for step in self.steps], dtype=int)
@@ -94,6 +95,8 @@ def run_episode(
     record: bool = False,
 ) -> EpisodeResult | tuple[EpisodeResult, EpisodeTrace]:
     """Play a scenario from reset to completion using the given controller."""
+    if controller.privileged and (controller.name != "privileged" or method != "privileged"):
+        raise ValueError("only the privileged A* reference may receive simulator info")
     obs, info = env.reset(options={"scenario": scenario})
     seed_bytes = sha256(scenario.scenario_id.encode()).digest()[:8]
     static = StaticInfo(
@@ -122,6 +125,9 @@ def run_episode(
         if terminated or truncated:
             break
 
+    outcome = Outcome(info["outcome"])
+    if not outcome.is_terminal:
+        raise ValueError(f"{scenario.scenario_id}: evaluation stopped without a terminal outcome")
     result = EpisodeResult(
         method=method,
         train_seed=train_seed,
@@ -135,7 +141,7 @@ def run_episode(
         p=scenario.p,
         f=scenario.f,
         f_realized=scenario.f_realized,
-        outcome=info["outcome"],
+        outcome=outcome.value,
         steps=info["t"],
         episode_return=total_reward,
         horizon=scenario.horizon,
@@ -183,7 +189,10 @@ def evaluate(
     n_jobs: int = 1,
     checkpoint: str | None = None,
 ) -> list[EpisodeResult]:
-    """Evaluate scenarios in input order with a picklable factory for parallel runs."""
+    """Evaluate scenarios in input order with a picklable factory for parallel runs.
+
+    Changing ``n_jobs`` preserves episode results except for the measured wall time.
+    """
     if n_jobs < 1:
         raise ValueError("n_jobs must be at least 1")
     if not scenarios:

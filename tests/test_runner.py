@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from fakes import FakeEnv
+import pytest
+from fakes import CutoffEnv, FakeEnv
 
 from whnav.env.grid import Action
 from whnav.env.scenario import Scenario, make_scenario
@@ -30,6 +31,20 @@ class EastController:
         return Action.E
 
 
+class SeededController(EastController):
+    """Choose between moving and waiting using only the episode seed."""
+
+    def reset(self, static: StaticInfo) -> None:
+        """Start an independent random stream for the current scenario."""
+        super().reset(static)
+        assert static.episode_seed is not None
+        self.rng = np.random.default_rng(static.episode_seed)
+
+    def act(self, obs: dict[str, np.ndarray], info: dict[str, Any] | None = None) -> int:
+        """Draw the next move from the seeded stream."""
+        return Action.E if self.rng.random() < 0.5 else Action.WAIT
+
+
 def corridor(scenario_id: str = "corridor") -> Scenario:
     """An empty corridor with a one-step outage before the first move."""
     return make_scenario(
@@ -44,6 +59,7 @@ def corridor(scenario_id: str = "corridor") -> Scenario:
 
 
 def test_ground_truth_is_only_passed_to_privileged_controller() -> None:
+    """Send simulator info only to privileged A* and give both the same seed."""
     scenario = corridor()
     ordinary, privileged = EastController(), EastController(privileged=True)
     for controller in (ordinary, privileged):
@@ -57,7 +73,20 @@ def test_ground_truth_is_only_passed_to_privileged_controller() -> None:
     assert ordinary.static.episode_seed == privileged.static.episode_seed
 
 
+def test_privileged_info_cannot_be_requested_for_a_regular_method() -> None:
+    scenario = corridor()
+    controller = EastController(privileged=True)
+    with pytest.raises(ValueError, match="only the privileged"):
+        run_episode(FakeEnv(), controller, scenario, method="planner")
+
+
+def test_artificial_cutoff_is_not_recorded_as_an_episode_outcome() -> None:
+    with pytest.raises(ValueError, match="without a terminal outcome"):
+        run_episode(CutoffEnv(), EastController(), corridor(), method="lastseen")
+
+
 def test_runner_records_real_episode_and_actions(tmp_path: Path) -> None:
+    """Check the return and align replay inputs with their action and outage."""
     scenario = corridor()
     result, trace = run_episode(
         WarehouseEnv([scenario]), EastController(), scenario, method="lastseen", record=True
@@ -77,10 +106,11 @@ def test_runner_records_real_episode_and_actions(tmp_path: Path) -> None:
 
 
 def test_parallel_evaluation_keeps_input_order_and_outcomes() -> None:
+    """Changing worker count preserves scenario order and seeded decisions."""
     ids = ["third", "first", "second"]
     scenarios = [corridor(scenario_id) for scenario_id in ids]
-    serial = evaluate(EastController, scenarios, method="lastseen")
-    parallel = evaluate(EastController, scenarios, method="lastseen", n_jobs=2)
+    serial = evaluate(SeededController, scenarios, method="lastseen")
+    parallel = evaluate(SeededController, scenarios, method="lastseen", n_jobs=2)
 
     assert [row.scenario_id for row in parallel] == ids
     assert all(row.wall_clock_s > 0 for row in serial + parallel)

@@ -39,3 +39,11 @@ class FakeEnv(gym.Env):
             False,
             {**self.info, "outcome": "success", "t": 1},
         )
+
+
+class CutoffEnv(FakeEnv):
+    """Simulate an artificial cutoff before an episode reaches its outcome."""
+
+    def step(self, action: int) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Return a truncated transition with the scenario still running."""
+        return self.observation, 0.0, False, True, {**self.info, "t": 1}

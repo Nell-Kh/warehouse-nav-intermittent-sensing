@@ -24,6 +24,7 @@ htmlcov/
 /runs/
 /results/
 /scenarios/
+/replays/
 /checkpoints/
 /wandb/
 *.pt
