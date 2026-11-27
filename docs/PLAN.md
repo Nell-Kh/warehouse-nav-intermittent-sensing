@@ -34,6 +34,10 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [ ] Checkpoint Dec 2: PPO core and episode runner merged
 - [ ] Checkpoint Dec 9: the planner's tracker passes its tests
 
+## Planner and evaluation
+
+- [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Teammate C)
+
 ## What the guideline grades, and where we cover it
 
 | Guideline item | Where |
