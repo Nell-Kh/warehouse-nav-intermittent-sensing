@@ -36,6 +36,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 ## Planner and evaluation
 
+- [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Teammate C)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Teammate C)
 
 ## What the guideline grades, and where we cover it
