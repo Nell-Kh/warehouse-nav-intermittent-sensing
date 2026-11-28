@@ -95,6 +95,12 @@ class GridMap:
                 out.append(nxt)
         return out
 
+    def to_strings(self) -> tuple[str, ...]:
+        """Text rows, ``#`` for blocked and ``.`` for free: the inverse of :meth:`from_strings`."""
+        return tuple(
+            "".join(BLOCKED_CHAR if cell else FREE_CHAR for cell in row) for row in self._blocked
+        )
+
     def __repr__(self) -> str:
         return f"GridMap(height={self.height}, width={self.width})"
 
