@@ -20,6 +20,9 @@ RL course project (Prof. Teddy Lazebnik, University of Haifa). Group of 3.
 
 ### 2.1 Grid and layouts
 - Fixed grid size (§10). Shelf arrangements vary between scenarios.
+- Layout generation (2026-11-28): an outer wall; shelf rows alternating with one-cell aisles; on each shelf row, segments of 2–4 shelf cells separated by one-cell cross-aisles, starting at a random offset; each segment removed with probability 0.15 to open a few wider areas; the cells next to the outer wall always free. Half of the layouts are transposed, so their main aisles run vertically.
+  - Every layout is validated: all free cells connected, no free cell without a free neighbour, at least 4 intersections (free cells with three or more free neighbours). By construction there are no dead ends.
+  - A layout is a pure function of its layout id (seed sequence `[MASTER_SEED, 1, layout_id]`), so it is identical on every machine. One layout is pinned by a test.
 - Each scenario uses a reachable start–goal pair with a minimum distance (§10).
 
 ### 2.2 Robot
@@ -145,6 +148,7 @@ All methods get exactly the inputs in §2.6.
 
 - **Target:** occupancy of currently **unobserved, traversable** cells within a **9×9 area centered on the robot**.
   - "Currently unobserved" means not visible at this step: outside the 7×7 window, or any cell during an outage. Past readings don't change the mask.
+  - The robot's own cell is never a target cell, also during an outage: a worker there means the episode has already ended in a collision, so its label is always 0 and would inflate the prediction metrics (§6.2) and the negative count behind `pos_weight`.
 - **Labels:** simulator ground truth, used **during training only**. It never enters the policy's inputs.
 - **Loss:** weighted BCE, with `pos_weight` computed from training data.
   - Masked to the target cells.
@@ -306,3 +310,5 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-25 | Week-1 decisions recorded (§2.2, §2.3, §2.6); worker start exclusion and 10% no-outage training episodes (§2.8); no previous-action input and sampled evaluation actions (§5) | Open decisions left to the environment owner at the Nov 25 team meeting |
 | 2026-11-25 | §2.7 block count rounded at random instead of half up; feasibility needs at least one block | Ordinary rounding made the realized missing fraction depend on `d`, confounding the heatmap |
 | 2026-11-25 | §7 three lanes; §8 timeline replaced; presentation set to 15 minutes; provisional parameters under §10 | Work plan agreed at the Nov 25 team meeting |
+| 2026-11-28 | §2.1 layout generation described | Layout generator implemented (ENV-2) |
+| 2026-11-28 | §4 the robot's own cell is never an auxiliary target cell | Its label is always 0; found while reviewing the auxiliary target (RL-6) |
