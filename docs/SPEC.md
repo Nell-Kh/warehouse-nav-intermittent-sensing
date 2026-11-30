@@ -100,6 +100,13 @@ RL course project (Prof. Teddy Lazebnik, University of Haifa). Group of 3.
 - Splits use **held-out layouts and held-out worker-trajectory seeds**.
 - Worker start positions exclude the robot's start and every cell within Manhattan distance 2 of it, so no episode begins with an unavoidable collision (decided 2026-11-25).
 - The training mix includes 10% no-outage episodes, so the no-outage control (§6.1) is not out of distribution (decided 2026-11-25).
+- **Generation** (2026-11-30, `whnav.env.scenarios`, settings in `configs/scenarios.json`):
+  - A *base* is a layout, a start, a goal, the workers' initial states and the worker seed. Start uniform over free cells; goal uniform over free cells at shortest-path distance ≥ the minimum (§10), drawing a new start if there is none. Workers on distinct free cells farther than the exclusion radius from the start, each with a heading uniform over its legal moves.
+  - Each split has its own range of layout ids (train 0–299, dev 300–329, val 330–379, test 380–479); base `b` uses the `b`-th layout of its range, cycling.
+  - dev, val and test use a **crossed design**: every base under every `p` and every condition (none, scattered, consecutive with each `d`). The outage schedule depends on (base, pattern, `d`) only, so a base has the same outages at every `p`, and the heatmap cells are paired.
+  - train: one scenario per base, with `p` uniform over the `p` grid, no outage with probability 0.1, otherwise uniform over scattered and each consecutive `d`.
+  - Randomness: `SeedSequence([MASTER_SEED, 2, split_code, base_id])` with a fixed child per purpose (start and goal, workers, worker seed, outages per pattern and `d`, training condition), so changing one setting doesn't shift the others. Layouts use the separate stream `[MASTER_SEED, 1, layout_id]`.
+  - `scripts/generate_scenarios.py` writes `scenarios/<split>.jsonl` (not committed) and checks them against the SHA-256 hashes in `configs/scenario_hashes.json`. The files are byte-identical on numpy 1.26–2.5. Any change to generation bumps `generator_version` and the hashes; results on older scenarios are then invalid.
 
 ### 2.9 Formal definition (POMDP)
 The robot never sees the full state, so the problem is a POMDP `(S, A, P, R, Ω, O, γ)`, not an MDP.
@@ -277,7 +284,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Optuna trials / steps per trial | | | |
 | Scenarios per heatmap cell (test) | | | |
 
-**Provisional values** for development until the pilot locks the table above (ENV-7, Dec 9): 15 × 15 grid including the outer wall; 6 workers; minimum start–goal distance 14 (so `T ≥ 28`); `f = 0.3`; `d ∈ {2, 4, 6, 8}`; `p ∈ {0.5, 0.7, 0.9, 1.0}`; `γ = 0.99`; 100 test scenarios per heatmap cell. The minimum distance is 14 rather than 10 because `d = 8` needs `f·T ≥ 8` (§2.7).
+**Provisional values** for development until the pilot locks the table above (ENV-7, Dec 9): 15 × 15 grid including the outer wall; 6 workers; minimum start–goal distance 14 (so `T ≥ 28`); `f = 0.3`; `d ∈ {2, 4, 6, 8}`; `p ∈ {0.5, 0.7, 0.9, 1.0}`; `γ = 0.99`; 100 test bases per heatmap cell, 20 val and 30 dev bases (crossed design), 20,000 training scenarios. The minimum distance is 14 rather than 10 because `d = 8` needs `f·T ≥ 8` (§2.7).
 
 ---
 
@@ -312,3 +319,4 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-25 | §7 three lanes; §8 timeline replaced; presentation set to 15 minutes; provisional parameters under §10 | Work plan agreed at the Nov 25 team meeting |
 | 2026-11-28 | §2.1 layout generation described | Layout generator implemented (ENV-2) |
 | 2026-11-28 | §4 the robot's own cell is never an auxiliary target cell | Its label is always 0; found while reviewing the auxiliary target (RL-6) |
+| 2026-11-30 | §2.8 scenario generation and split sizes described; workers start on distinct cells | Scenario generator implemented (ENV-3) |
