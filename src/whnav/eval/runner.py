@@ -98,7 +98,7 @@ def run_episode(
     if controller.privileged and (controller.name != "privileged" or method != "privileged"):
         raise ValueError("only the privileged A* reference may receive simulator info")
     obs, info = env.reset(options={"scenario": scenario})
-    seed_bytes = sha256(scenario.scenario_id.encode()).digest()[:8]
+    seed_bytes = sha256(f"{train_seed}:{scenario.scenario_id}".encode()).digest()[:8]
     static = StaticInfo(
         scenario.grid,
         scenario.start,

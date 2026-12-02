@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 import pandas as pd
 
 from whnav.env.rules import Outcome
+from whnav.env.scenario import SPLITS
 from whnav.eval.controller import METHODS as METHODS
 
 METHOD_LABELS = dict(
@@ -94,11 +95,21 @@ def _episode_csv_row(row: EpisodeResult) -> dict[str, object]:
     }
 
 
+def episode_results_path(
+    split: str, method: str, train_seed: int = -1, *, root: str | Path = "results"
+) -> Path:
+    """Return the CSV path for one combination of split, method and training seed."""
+    if split not in SPLITS:
+        raise ValueError(f"unknown scenario split {split!r}")
+    if method not in METHODS:
+        raise ValueError(f"unknown evaluation method {method!r}")
+    return Path(root) / split / f"{method}_seed{train_seed}.csv"
+
+
 def write_rows(rows: Iterable[EpisodeResult | LearningCurveRow], path: str | Path) -> None:
     """Replace a CSV after validating any episode rows.
 
-    Use one result file per split, method and training seed at
-    ``results/<split>/<method>_seed<k>.csv``.
+    Use :func:`episode_results_path` for the standard episode CSV layout.
     """
     path = Path(path)
     data = []
