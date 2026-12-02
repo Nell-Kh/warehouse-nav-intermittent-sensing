@@ -57,5 +57,6 @@ docs/         spec and plan
 |---|---|---|
 | Nell Khoury | [@Nell-Kh](https://github.com/Nell-Kh) | Simulator and references |
 | Zahi Haddad | [@zahi-haddad](https://github.com/zahi-haddad) | Learned methods |
+| Mohammed Badran | [@mwbadran](https://github.com/mwbadran) | Planner and evaluation |
 
 Teammates add their own row in their first pull request.
