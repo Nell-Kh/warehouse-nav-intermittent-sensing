@@ -10,7 +10,7 @@ Full design: [docs/SPEC.md](docs/SPEC.md) · Progress: [docs/PLAN.md](docs/PLAN.
 
 ## Status
 
-The Gymnasium environment runs full episodes (`whnav.env.warehouse_env.WarehouseEnv`, 242 tests). Next: layouts, scenario generator and splits. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
+The Gymnasium environment runs full episodes (`whnav.env.warehouse_env.WarehouseEnv`) on generated warehouse layouts and pre-generated scenario splits (`whnav.env.scenarios`). Replay tests (`tests/test_replay.py`) check that every scenario replays identically for any controller. Next: the A\* references and the freeze heuristic. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
 
 ## Setup
 
@@ -21,6 +21,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 ```
+
+## Generate the scenarios
+
+The four data splits are generated, not committed. About 30 seconds:
+
+```
+python scripts/generate_scenarios.py --check
+```
+
+This writes `scenarios/{train,dev,val,test}.jsonl` and fails if a file differs from the hashes in `configs/scenario_hashes.json`. Load a split with `whnav.env.scenarios.load_scenarios("train", hashes="configs/scenario_hashes.json")`.
 
 ## Run the tests
 
@@ -43,9 +53,10 @@ docs/         spec and plan
 
 ## Team
 
-| Name | GitHub |
-|---|---|
-| Nell Khoury | [@Nell-Kh](https://github.com/Nell-Kh) |
-| Mohammed Badran | [@mwbadran](https://github.com/mwbadran) |
+| Name | GitHub | Role |
+|---|---|---|
+| Nell Khoury | [@Nell-Kh](https://github.com/Nell-Kh) | Simulator and references |
+| Zahi Haddad | [@zahi-haddad](https://github.com/zahi-haddad) | Learned methods |
+| Mohammed Badran | [@mwbadran](https://github.com/mwbadran) | Planner and evaluation |
 
 Teammates add their own row in their first pull request.

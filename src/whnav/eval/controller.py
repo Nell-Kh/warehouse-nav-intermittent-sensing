@@ -14,8 +14,8 @@ METHODS = ("ppo4", "rppo", "rppo_aux", "planner", "lastseen", "privileged", "fre
 class StaticInfo:
     """Information available before choosing the first action.
 
-    ``episode_seed`` is an optional seed for controller randomness. It is
-    supplied by evaluation independently of the simulator's random state.
+    ``episode_seed`` is for controller randomness. The runner derives it from
+    the scenario ID and training seed, independently of simulator randomness.
     """
 
     grid: GridMap
