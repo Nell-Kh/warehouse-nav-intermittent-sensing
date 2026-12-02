@@ -10,7 +10,7 @@ Full design: [docs/SPEC.md](docs/SPEC.md) · Progress: [docs/PLAN.md](docs/PLAN.
 
 ## Status
 
-The Gymnasium environment runs full episodes (`whnav.env.warehouse_env.WarehouseEnv`) on generated warehouse layouts and pre-generated scenario splits (`whnav.env.scenarios`). Next: replay tests and the A\* references. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
+The Gymnasium environment runs full episodes (`whnav.env.warehouse_env.WarehouseEnv`) on generated warehouse layouts and pre-generated scenario splits (`whnav.env.scenarios`). Replay tests (`tests/test_replay.py`) check that every scenario replays identically for any controller. Next: the A\* references and the freeze heuristic. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
 
 ## Setup
 
