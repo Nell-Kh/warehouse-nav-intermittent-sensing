@@ -20,6 +20,9 @@ RL course project (Prof. Teddy Lazebnik, University of Haifa). Group of 3.
 
 ### 2.1 Grid and layouts
 - Fixed grid size (§10). Shelf arrangements vary between scenarios.
+- Layout generation (2026-11-28): an outer wall; shelf rows alternating with one-cell aisles; on each shelf row, segments of 2–4 shelf cells separated by one-cell cross-aisles, starting at a random offset; each segment removed with probability 0.15 to open a few wider areas; the cells next to the outer wall always free. Half of the layouts are transposed, so their main aisles run vertically.
+  - Every layout is validated: all free cells connected, no free cell without a free neighbour, at least 4 intersections (free cells with three or more free neighbours). By construction there are no dead ends.
+  - A layout is a pure function of its layout id (seed sequence `[MASTER_SEED, 1, layout_id]`), so it is identical on every machine. One layout is pinned by a test.
 - Each scenario uses a reachable start–goal pair with a minimum distance (§10).
 
 ### 2.2 Robot
@@ -97,6 +100,13 @@ RL course project (Prof. Teddy Lazebnik, University of Haifa). Group of 3.
 - Splits use **held-out layouts and held-out worker-trajectory seeds**.
 - Worker start positions exclude the robot's start and every cell within Manhattan distance 2 of it, so no episode begins with an unavoidable collision (decided 2026-11-25).
 - The training mix includes 10% no-outage episodes, so the no-outage control (§6.1) is not out of distribution (decided 2026-11-25).
+- **Generation** (2026-11-30, `whnav.env.scenarios`, settings in `configs/scenarios.json`):
+  - A *base* is a layout, a start, a goal, the workers' initial states and the worker seed. Start uniform over free cells; goal uniform over free cells at shortest-path distance ≥ the minimum (§10), drawing a new start if there is none. Workers on distinct free cells farther than the exclusion radius from the start, each with a heading uniform over its legal moves.
+  - Each split has its own range of layout ids (train 0–299, dev 300–329, val 330–379, test 380–479); base `b` uses the `b`-th layout of its range, cycling.
+  - dev, val and test use a **crossed design**: every base under every `p` and every condition (none, scattered, consecutive with each `d`). The outage schedule depends on (base, pattern, `d`) only, so a base has the same outages at every `p`, and the heatmap cells are paired.
+  - train: one scenario per base, with `p` uniform over the `p` grid, no outage with probability 0.1, otherwise uniform over scattered and each consecutive `d`.
+  - Randomness: `SeedSequence([MASTER_SEED, 2, split_code, base_id])` with a fixed child per purpose (start and goal, workers, worker seed, outages per pattern and `d`, training condition), so changing one setting doesn't shift the others. Layouts use the separate stream `[MASTER_SEED, 1, layout_id]`.
+  - `scripts/generate_scenarios.py` writes `scenarios/<split>.jsonl` (not committed) and checks them against the SHA-256 hashes in `configs/scenario_hashes.json`. The files are byte-identical on numpy 1.26–2.5. Any change to generation bumps `generator_version` and the hashes; results on older scenarios are then invalid.
 
 ### 2.9 Formal definition (POMDP)
 The robot never sees the full state, so the problem is a POMDP `(S, A, P, R, Ω, O, γ)`, not an MDP.
@@ -145,6 +155,7 @@ All methods get exactly the inputs in §2.6.
 
 - **Target:** occupancy of currently **unobserved, traversable** cells within a **9×9 area centered on the robot**.
   - "Currently unobserved" means not visible at this step: outside the 7×7 window, or any cell during an outage. Past readings don't change the mask.
+  - The robot's own cell is never a target cell, also during an outage: a worker there means the episode has already ended in a collision, so its label is always 0 and would inflate the prediction metrics (§6.2) and the negative count behind `pos_weight`.
 - **Labels:** simulator ground truth, used **during training only**. It never enters the policy's inputs.
 - **Loss:** weighted BCE, with `pos_weight` computed from training data.
   - Masked to the target cells.
@@ -273,7 +284,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Optuna trials / steps per trial | | | |
 | Scenarios per heatmap cell (test) | | | |
 
-**Provisional values** for development until the pilot locks the table above (ENV-7, Dec 9): 15 × 15 grid including the outer wall; 6 workers; minimum start–goal distance 14 (so `T ≥ 28`); `f = 0.3`; `d ∈ {2, 4, 6, 8}`; `p ∈ {0.5, 0.7, 0.9, 1.0}`; `γ = 0.99`; 100 test scenarios per heatmap cell. The minimum distance is 14 rather than 10 because `d = 8` needs `f·T ≥ 8` (§2.7).
+**Provisional values** for development until the pilot locks the table above (ENV-7, Dec 9): 15 × 15 grid including the outer wall; 6 workers; minimum start–goal distance 14 (so `T ≥ 28`); `f = 0.3`; `d ∈ {2, 4, 6, 8}`; `p ∈ {0.5, 0.7, 0.9, 1.0}`; `γ = 0.99`; 100 test bases per heatmap cell, 20 val and 30 dev bases (crossed design), 20,000 training scenarios. The minimum distance is 14 rather than 10 because `d = 8` needs `f·T ≥ 8` (§2.7).
 
 ---
 
@@ -306,3 +317,6 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-25 | Week-1 decisions recorded (§2.2, §2.3, §2.6); worker start exclusion and 10% no-outage training episodes (§2.8); no previous-action input and sampled evaluation actions (§5) | Open decisions left to the environment owner at the Nov 25 team meeting |
 | 2026-11-25 | §2.7 block count rounded at random instead of half up; feasibility needs at least one block | Ordinary rounding made the realized missing fraction depend on `d`, confounding the heatmap |
 | 2026-11-25 | §7 three lanes; §8 timeline replaced; presentation set to 15 minutes; provisional parameters under §10 | Work plan agreed at the Nov 25 team meeting |
+| 2026-11-28 | §2.1 layout generation described | Layout generator implemented (ENV-2) |
+| 2026-11-28 | §4 the robot's own cell is never an auxiliary target cell | Its label is always 0; found while reviewing the auxiliary target (RL-6) |
+| 2026-11-30 | §2.8 scenario generation and split sizes described; workers start on distinct cells | Scenario generator implemented (ENV-3) |

@@ -28,6 +28,12 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] Sensor outages, scattered and consecutive, same `f` (Nell)
 - [x] Observation encoding per SPEC §2.6 (Nell)
 
+## Milestones
+
+- [x] Week 1, simulator: environment, layouts, scenario splits with committed hashes, replay tests (ENV-1 to ENV-4)
+- [ ] Checkpoint Dec 2: PPO core and episode runner merged
+- [ ] Checkpoint Dec 9: the planner's tracker passes its tests
+
 ## What the guideline grades, and where we cover it
 
 | Guideline item | Where |

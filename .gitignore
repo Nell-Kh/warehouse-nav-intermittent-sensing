@@ -23,6 +23,7 @@ htmlcov/
 # Experiment outputs (never commit these; results go in the report)
 /runs/
 /results/
+/scenarios/
 /checkpoints/
 /wandb/
 *.pt

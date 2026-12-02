@@ -1,0 +1,18 @@
+{
+  "generator_version": 1,
+  "height": 15,
+  "width": 15,
+  "n_workers": 6,
+  "min_distance": 14,
+  "worker_exclusion_radius": 2,
+  "f": 0.3,
+  "d_grid": [2, 4, 6, 8],
+  "p_grid": [0.5, 0.7, 0.9, 1.0],
+  "train_no_outage_share": 0.1,
+  "splits": {
+    "train": {"layout_ids": [0, 300], "n_bases": 20000},
+    "dev": {"layout_ids": [300, 330], "n_bases": 30},
+    "val": {"layout_ids": [330, 380], "n_bases": 20},
+    "test": {"layout_ids": [380, 480], "n_bases": 100}
+  }
+}
