@@ -148,6 +148,7 @@ All methods get exactly the inputs in §2.6.
 - **Last-seen A\*:** assumes workers stay where they were last seen; replans every step.
 - **Privileged A\*:** sees all current worker positions. It is a privileged-information reference, **not** an upper bound.
 - **Freeze heuristic:** waits during an outage, then resumes last-seen A*.
+- All three replan every step with grid A\* (4-connected, unit cost, Manhattan heuristic, fixed tie-breaking) and never predict worker motion. When no path avoids the cells they assume occupied, the A\* references follow the shortest path on the static map.
 
 ---
 
@@ -320,3 +321,4 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-28 | §2.1 layout generation described | Layout generator implemented (ENV-2) |
 | 2026-11-28 | §4 the robot's own cell is never an auxiliary target cell | Its label is always 0; found while reviewing the auxiliary target (RL-6) |
 | 2026-11-30 | §2.8 scenario generation and split sizes described; workers start on distinct cells | Scenario generator implemented (ENV-3) |
+| 2026-12-04 | §3 how the references plan, including the fallback when every path is blocked | Reference controllers implemented (ENV-5, ENV-6) |
