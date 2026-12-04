@@ -34,10 +34,19 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] Checkpoint Dec 2: PPO core and episode runner merged
 - [ ] Checkpoint Dec 9: the planner's tracker passes its tests
 
+## Simulator and references
+
+- [x] ENV-1 (#10): Episode environment, Scenario and WarehouseEnv (Nell)
+- [x] ENV-2 (#11): Warehouse layout generator (Nell)
+- [x] ENV-3 (#12): Scenario generator, the four splits and committed hashes (Nell)
+- [x] ENV-4 (#13): Replay and determinism tests (Nell)
+- [x] ENV-5 (#14): Last-seen A\* and privileged A\* (Nell)
+- [x] ENV-6 (#15): Freeze heuristic (Nell)
+
 ## Planner and evaluation
 
-- [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Teammate C)
-- [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Teammate C)
+- [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
+- [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 
 ## What the guideline grades, and where we cover it
 

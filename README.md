@@ -10,7 +10,7 @@ Full design: [docs/SPEC.md](docs/SPEC.md) · Progress: [docs/PLAN.md](docs/PLAN.
 
 ## Status
 
-The Gymnasium environment runs full episodes (`whnav.env.warehouse_env.WarehouseEnv`) on generated warehouse layouts and pre-generated scenario splits (`whnav.env.scenarios`). Replay tests (`tests/test_replay.py`) check that every scenario replays identically for any controller. The A\* references and the freeze heuristic (`whnav.planners.references`) run through the evaluation runner. Next: the calibration pilot. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
+Working on `main`: the Gymnasium environment with generated layouts and pre-generated scenario splits (`whnav.env`), the PPO core and the auxiliary occupancy target (`whnav.agents`), the episode runner and results files (`whnav.eval`), and the A\* references and freeze heuristic (`whnav.planners`). Next: the calibration pilot, method 1 and the planner's tracker. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
 
 ## Setup
 
@@ -58,5 +58,3 @@ docs/         spec and plan
 | Nell Khoury | [@Nell-Kh](https://github.com/Nell-Kh) | Simulator and references |
 | Zahi Haddad | [@zahi-haddad](https://github.com/zahi-haddad) | Learned methods |
 | Mohammed Badran | [@mwbadran](https://github.com/mwbadran) | Planner and evaluation |
-
-Teammates add their own row in their first pull request.

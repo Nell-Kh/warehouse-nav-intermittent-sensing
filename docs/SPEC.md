@@ -115,7 +115,7 @@ The robot never sees the full state, so the problem is a POMDP `(S, A, P, R, Ω,
 - **Transitions `P(s' | s, a)`:** the robot moves deterministically (§2.2). Workers move by the stochastic rule in §2.3. Outages follow the schedule (§2.7). Collision, success and deadline are absorbing (§2.4).
 - **Reward `R(s, a, s')`:** §2.5.
 - **Observations `Ω`, `O(o | s')`:** §2.6, deterministic given the state and the outage schedule.
-- **Discount `γ`:** one value for all learned methods, set in §10 (proposed 0.99) and not tuned by Optuna, because `γ` defines the objective being compared.
+- **Discount `γ`:** one value for all learned methods, set in §10 (0.99) and not tuned by Optuna, because `γ` defines the objective being compared.
 - The ordering success > deadline > collision (§2.5) holds for every `γ ∈ (0, 1]`: with rewards at step `k` discounted by `γ^(k-1)`, success minus deadline is `γ^(k-1) + (0.5/T)·Σ_{i=k}^{T-1} γ^i > 0`, and deadline minus collision is `γ^(k-1) - (0.5/T)·Σ_{i=k}^{T-1} γ^i ≥ γ^(k-1)·(1 - 0.5) > 0`, because the sum has `T - k < T` terms, each at most `γ^(k-1)`.
 
 ---
@@ -227,8 +227,8 @@ Three lanes (decided 2026-11-25). Each person owns one end-to-end piece and its 
 | Lane | Owner | Owns |
 |---|---|---|
 | Simulator and references (`ENV-*`) | Nell | Environment and Gymnasium API, layouts, scenarios and splits, last-seen and privileged A\*, freeze heuristic, calibration pilot (§9, §10), the planner's `p̂`, prediction quality (§6.2), rendering and demo video |
-| Learned methods (`RL-*`) | Teammate B | PPO core, methods 1–3, auxiliary target, learning curves and data efficiency (§6.1), Optuna tuning, the 15 main runs |
-| Planner and evaluation (`EVAL-*`) | Teammate C | Controller interface, episode runner, results format, method 4, navigation metrics, statistics (§6.3), main figures, final evaluation |
+| Learned methods (`RL-*`) | Zahi | PPO core, methods 1–3, auxiliary target, learning curves and data efficiency (§6.1), Optuna tuning, the 15 main runs |
+| Planner and evaluation (`EVAL-*`) | Mohammed | Controller interface, episode runner, results format, method 4, navigation metrics, statistics (§6.3), main figures, final evaluation |
 | All (`TEAM-*`) | Everyone | Related work, report, presentation, reproducibility check. Each person writes their report sections as their part works |
 
 ---
@@ -271,12 +271,12 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 |---|---|---|---|
 | Grid size | | | |
 | Worker count | | | |
-| Worker speed | | | |
+| Worker speed | 1 cell per step | 2026-11-25 | Speed 1 keeps the collision rules of §2.4 complete (§2.3) |
 | Minimum start–goal distance | | | |
 | Missing fraction `f` | | | |
 | Duration grid `d` | | | |
 | Rule adherence grid `p` | | | |
-| Discount `γ` (proposed 0.99) | | | |
+| Discount `γ` | 0.99 | 2026-12-04 | One value for all learned methods, not tuned (§2.9); already enforced by the PPO configuration |
 | Learning-curve eval interval / success threshold | | | |
 | Planner prediction horizon | | | |
 | Auxiliary loss weight `λ` | | | |
@@ -322,3 +322,4 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-28 | §4 the robot's own cell is never an auxiliary target cell | Its label is always 0; found while reviewing the auxiliary target (RL-6) |
 | 2026-11-30 | §2.8 scenario generation and split sizes described; workers start on distinct cells | Scenario generator implemented (ENV-3) |
 | 2026-12-04 | §3 how the references plan, including the fallback when every path is blocked | Reference controllers implemented (ENV-5, ENV-6) |
+| 2026-12-04 | §7 lane owners named; §10 worker speed and `γ` recorded | Both were already decided and in use; the names match the README |
