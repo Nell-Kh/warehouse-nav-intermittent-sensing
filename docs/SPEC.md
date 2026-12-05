@@ -134,7 +134,7 @@ All methods get exactly the inputs in §2.6.
 **Method 4 (motion-predicting planner):**
 - Tracks worker motion from the same anonymous observations, and must handle ambiguous tracks.
 - Knows the rule's form (constant speed, the turn rule at decision points) but **not** the true test `p`.
-- Uses `p̂` fitted on the training mix, the same data the RL agents learn from.
+- Uses `p̂` fitted on the training mix, the same data the RL agents learn from: the maximum-likelihood `p` over every worker move at a decision point with at least two forward options, where the rule move has probability `p + (1 − p)/k` and each other forward option `(1 − p)/k` (value in §10).
 - Predicts occupied cells a few steps ahead (horizon in §10) and plans with **time-expanded A\*, including wait**.
 
 **Why these algorithms** (the guideline grades algorithm selection; this goes into the report's Methodology section):
@@ -279,6 +279,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Discount `γ` | 0.99 | 2026-12-04 | One value for all learned methods, not tuned (§2.9); already enforced by the PPO configuration |
 | Learning-curve eval interval / success threshold | | | |
 | Planner prediction horizon | | | |
+| Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-05 | Fitted on the 20,000 training scenarios (2.4 million decision-point moves; `python -m whnav.planners.fit_p`). Provisional: refit after the pilot regenerates the scenarios |
 | Auxiliary loss weight `λ` | | | |
 | `pos_weight` | | | |
 | Training steps per run | | | |
@@ -323,3 +324,4 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-11-30 | §2.8 scenario generation and split sizes described; workers start on distinct cells | Scenario generator implemented (ENV-3) |
 | 2026-12-04 | §3 how the references plan, including the fallback when every path is blocked | Reference controllers implemented (ENV-5, ENV-6) |
 | 2026-12-04 | §7 lane owners named; §10 worker speed and `γ` recorded | Both were already decided and in use; the names match the README |
+| 2026-12-05 | §3 how `p̂` is fitted; §10 `p̂` row added | Fit implemented (ENV-9) |
