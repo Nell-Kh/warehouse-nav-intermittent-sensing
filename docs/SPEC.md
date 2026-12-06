@@ -263,30 +263,36 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 - **Don't** choose conditions so that the freeze heuristic loses.
 - Lock the range in §10 before any final evaluation.
 
+**Result (2026-12-06; tables and figure in `docs/pilot/`, rerun with `python scripts/pilot.py`).** 200 dev bases under every `p` per setting, plus a perfect-foresight check (`whnav.planners.foresight`, a diagnostic and not a method) that knows the workers' future moves and searches for any collision-free path.
+- Perfect foresight succeeds on 100% of scenarios at every count from 2 to 12 workers (99.9% at 12), so collisions are always avoidable in principle.
+- Privileged A\* reaches 90% only with 2 workers (92%); with 4 it reaches 74%. It fails because it does not predict worker moves, not because the task is too crowded. Target 1 is therefore read as "solvable, with a clear gap that only prediction can close" rather than "privileged A\* at 90%".
+- Last-seen A\* barely reacts to outages: at 4 workers its success stays within 7 points of its no-outage level (74%) for every `f` and `d` (exploratory runs at 2 and 3 workers looked the same). Without prediction, seeing workers helps little, so last-seen A\* cannot meet Target 2. The duration grid is therefore spread over the feasible range by spacing alone, not chosen from any method's results; the freeze heuristic was not used to pick it.
+- `p` has no visible effect on the references (they ignore it by design); it matters only to methods that predict, so the provisional grid is kept.
+
 ---
 
 ## 10. Pilot-determined parameters
 
 | Parameter | Value | Decided on | Reason |
 |---|---|---|---|
-| Grid size | | | |
-| Worker count | | | |
+| Grid size | 15 × 15 including the outer wall | 2026-12-06 | Pilot: perfect foresight succeeds everywhere, so no need to change the provisional size |
+| Worker count | 4 | 2026-12-06 | Pilot: privileged A\* 74% vs. perfect foresight 100%, a gap only predicting methods can close; 2 workers leave almost no gap, 6 or more lower every method's floor |
 | Worker speed | 1 cell per step | 2026-11-25 | Speed 1 keeps the collision rules of §2.4 complete (§2.3) |
-| Minimum start–goal distance | | | |
-| Missing fraction `f` | | | |
-| Duration grid `d` | | | |
-| Rule adherence grid `p` | | | |
+| Minimum start–goal distance | 14 (so `T ≥ 28`) | 2026-12-06 | Lets `d` reach 11 at `f = 0.4` in the shortest episode (§2.7) |
+| Missing fraction `f` | 0.4 | 2026-12-06 | The widest feasible `d` range (up to 11 at `T = 28`); realized mean 0.40 in every outage condition |
+| Duration grid `d` | {2, 4, 8, 11}, plus scattered (`d = 1`) | 2026-12-06 | Spread over the feasible range 2–11 by spacing (§9); not chosen from any method's results |
+| Rule adherence grid `p` | {0.5, 0.7, 0.9, 1.0} | 2026-12-06 | Kept: the references ignore `p` by design, so the pilot cannot show its effect (§9) |
 | Discount `γ` | 0.99 | 2026-12-04 | One value for all learned methods, not tuned (§2.9); already enforced by the PPO configuration |
 | Learning-curve eval interval / success threshold | | | |
 | Planner prediction horizon | | | |
-| Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-05 | Fitted on the 20,000 training scenarios (2.4 million decision-point moves; `python -m whnav.planners.fit_p`). Provisional: refit after the pilot regenerates the scenarios |
+| Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-06 | Refitted on the regenerated 20,000 training scenarios (1.6 million decision-point moves; `python -m whnav.planners.fit_p`); unchanged from the provisional fit |
 | Auxiliary loss weight `λ` | | | |
 | `pos_weight` | | | |
 | Training steps per run | | | |
 | Optuna trials / steps per trial | | | |
-| Scenarios per heatmap cell (test) | | | |
+| Scenarios per heatmap cell (test) | 100 test bases, each under every cell (crossed design); 20 val and 30 dev bases; 20,000 training scenarios | 2026-12-06 | Provisional sizes kept; generator version 2, hashes in `configs/scenario_hashes.json` |
 
-**Provisional values** for development until the pilot locks the table above (ENV-7, Dec 9): 15 × 15 grid including the outer wall; 6 workers; minimum start–goal distance 14 (so `T ≥ 28`); `f = 0.3`; `d ∈ {2, 4, 6, 8}`; `p ∈ {0.5, 0.7, 0.9, 1.0}`; `γ = 0.99`; 100 test bases per heatmap cell, 20 val and 30 dev bases (crossed design), 20,000 training scenarios. The minimum distance is 14 rather than 10 because `d = 8` needs `f·T ≥ 8` (§2.7).
+Until 2026-12-06 development used provisional values: 6 workers, `f = 0.3`, `d ∈ {2, 4, 6, 8}`, the rest as locked above. Results computed on generator version 1 scenarios are not comparable with the final ones.
 
 ---
 
@@ -325,3 +331,4 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | 2026-12-04 | §3 how the references plan, including the fallback when every path is blocked | Reference controllers implemented (ENV-5, ENV-6) |
 | 2026-12-04 | §7 lane owners named; §10 worker speed and `γ` recorded | Both were already decided and in use; the names match the README |
 | 2026-12-05 | §3 how `p̂` is fitted; §10 `p̂` row added | Fit implemented (ENV-9) |
+| 2026-12-06 | §9 pilot result and how the two targets were read; §10 grid, workers, distance, `f`, `d`, `p`, scenario counts locked, `p̂` refitted | Calibration pilot (ENV-7); scenarios regenerated as generator version 2 |
