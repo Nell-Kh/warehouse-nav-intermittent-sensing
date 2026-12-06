@@ -42,6 +42,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-4 (#13): Replay and determinism tests (Nell)
 - [x] ENV-5 (#14): Last-seen A\* and privileged A\* (Nell)
 - [x] ENV-6 (#15): Freeze heuristic (Nell)
+- [x] ENV-7 (#16): Calibration pilot, SPEC §10 locked (Nell)
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
 
 ## Planner and evaluation
