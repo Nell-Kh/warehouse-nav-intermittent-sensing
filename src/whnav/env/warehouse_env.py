@@ -47,7 +47,7 @@ class WarehouseEnv(gym.Env):
     (SPEC §2.4).
     """
 
-    metadata = {"render_modes": ["ansi"]}
+    metadata = {"render_modes": ["ansi", "rgb_array"], "render_fps": 4}
 
     def __init__(self, scenarios: Sequence[Scenario], render_mode: str | None = None) -> None:
         if not scenarios:
@@ -137,12 +137,23 @@ class WarehouseEnv(gym.Env):
         obs = self._observe()
         return obs, reward, self._outcome.is_terminal, False, self._info()
 
-    def render(self) -> str | None:
-        """Text map of the current state, for ``render_mode="ansi"``.
+    def render(self) -> str | np.ndarray | None:
+        """The current state, drawn for the chosen ``render_mode``.
 
-        ``#`` shelf or wall, ``.`` free, ``W`` worker, ``R`` robot, ``G`` goal,
-        ``*`` robot on a worker's cell (a collision).
+        ``"rgb_array"``: an image of the warehouse beside what the robot sees
+        (``whnav.env.render.render_frame``). ``"ansi"``: a text map, with ``#``
+        shelf or wall, ``.`` free, ``W`` worker, ``R`` robot, ``G`` goal and ``*``
+        robot on a worker's cell (a collision).
         """
+        if self.render_mode == "rgb_array":
+            from whnav.env.render import render_frame
+
+            sc = self._require_scenario()
+            title = f"{sc.scenario_id}   t = {self._t}/{sc.horizon}"
+            workers = [w.pos for w in self._workers]
+            return render_frame(
+                sc.grid, self._robot, sc.goal, workers, self._observe(), title=title
+            )
         if self.render_mode != "ansi":
             return None
         sc = self._require_scenario()
