@@ -44,6 +44,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-6 (#15): Freeze heuristic (Nell)
 - [x] ENV-7 (#16): Calibration pilot, SPEC §10 locked (Nell)
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
+- [ ] ENV-8 (#17): Rendering and the report's environment figures done; the demo video follows the training runs (Nell)
 
 ## Planner and evaluation
 
