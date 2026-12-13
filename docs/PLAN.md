@@ -45,6 +45,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-7 (#16): Calibration pilot, SPEC §10 locked (Nell)
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
 - [ ] ENV-8 (#17): Rendering and the report's environment figures done; the demo video follows the training runs (Nell)
+- [ ] ENV-10 (#19): Replays, AP/AUROC and the scoring pipeline done; the numbers wait for the planner and method 3 (Nell)
 
 ## Planner and evaluation
 
