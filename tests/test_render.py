@@ -3,11 +3,12 @@
 import numpy as np
 import pytest
 
-from whnav.env.grid import GridMap
+from whnav.env.grid import Action, GridMap
 from whnav.env.observation import encode_observation
 from whnav.env.render import render_frame
 from whnav.env.scenario import make_scenario
 from whnav.env.warehouse_env import WarehouseEnv
+from whnav.env.workers import Heading, WorkerState
 
 LOOP = GridMap.from_strings(["#########", "#.......#", "#.#####.#", "#.......#", "#########"])
 RED = np.array([214, 40, 40])
@@ -65,3 +66,30 @@ def test_render_before_reset_raises():
         WarehouseEnv(
             [make_scenario(LOOP.to_strings(), (1, 1), (3, 7), p=1.0)], render_mode="rgb_array"
         ).render()
+
+
+def test_a_collision_is_ringed_in_red():
+    assert not has_colour(frame(workers=[(1, 3)]), RED)
+    assert has_colour(frame(workers=[(1, 1)]), RED)  # same cell, inferred
+
+
+def test_a_swap_collision_is_ringed_when_passed():
+    # after a swap the robot and the worker stand in different cells
+    obs = encode_observation(LOOP, (1, 2), (3, 7), [(1, 1)], np.array([False]), 0)
+    assert not has_colour(render_frame(LOOP, (1, 2), (3, 7), [(1, 1)], obs), RED)
+    assert has_colour(render_frame(LOOP, (1, 2), (3, 7), [(1, 1)], obs, collided=True), RED)
+    # and an explicit False wins over a shared cell
+    obs = encode_observation(LOOP, (1, 1), (3, 7), [(1, 1)], np.array([False]), 0)
+    assert not has_colour(render_frame(LOOP, (1, 1), (3, 7), [(1, 1)], obs, collided=False), RED)
+
+
+def test_env_rings_a_swap_collision():
+    # the robot steps east into the worker's cell while the worker steps west into the robot's
+    sc = make_scenario(
+        LOOP.to_strings(), (1, 1), (3, 7), workers=[WorkerState((1, 2), Heading.W)], p=1.0
+    )
+    env = WarehouseEnv([sc], render_mode="rgb_array")
+    env.reset(options={"scenario": sc})
+    *_, info = env.step(int(Action.E))
+    assert info["outcome"] == "collision" and info["robot"] != tuple(info["worker_positions"][0])
+    assert has_colour(env.render(), RED)

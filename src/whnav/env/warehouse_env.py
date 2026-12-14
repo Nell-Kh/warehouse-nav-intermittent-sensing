@@ -151,8 +151,15 @@ class WarehouseEnv(gym.Env):
             sc = self._require_scenario()
             title = f"{sc.scenario_id}   t = {self._t}/{sc.horizon}"
             workers = [w.pos for w in self._workers]
+            collided = self._outcome is Outcome.COLLISION
             return render_frame(
-                sc.grid, self._robot, sc.goal, workers, self._observe(), title=title
+                sc.grid,
+                self._robot,
+                sc.goal,
+                workers,
+                self._observe(),
+                title=title,
+                collided=collided,
             )
         if self.render_mode != "ansi":
             return None
