@@ -90,8 +90,16 @@ def render_frame(
     scores: np.ndarray | None = None,
     title: str | None = None,
     dpi: int = 100,
+    collided: bool | None = None,
 ) -> np.ndarray:
-    """An RGB ``uint8`` image of shape ``(height, width, 3)``; deterministic for the same input."""
+    """An RGB ``uint8`` image of shape ``(height, width, 3)``; deterministic for the same input.
+
+    ``collided`` rings the robot in red. Left as None, it is inferred from the robot
+    sharing a worker's cell, which misses a swap collision (SPEC §2.4): pass the
+    episode's outcome when it is known.
+    """
+    if collided is None:
+        collided = tuple(robot) in {tuple(w) for w in workers}
     outage = not obs["scalars"][Scalar.VALID] > 0.5
     n_panels = 2 if scores is None else 3
     fig, axes = plt.subplots(1, n_panels, figsize=(3.2 * n_panels, 3.6), dpi=dpi)
@@ -101,6 +109,10 @@ def render_frame(
         for r, c in workers:
             world.add_patch(plt.Circle((c, r), 0.38, color=WORKER, zorder=4))
         _robot_and_goal(world, robot, goal)
+        if collided:  # ring the robot's cell
+            world.add_patch(
+                plt.Circle((robot[1], robot[0]), 0.62, fill=False, color=OFF, lw=2.5, zorder=6)
+            )
         _window(world, grid, robot, outage)
 
         planes = obs["grid"]
