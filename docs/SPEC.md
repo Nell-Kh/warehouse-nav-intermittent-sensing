@@ -284,7 +284,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Rule adherence grid `p` | {0.5, 0.7, 0.9, 1.0} | 2026-12-06 | Kept: at 4 workers `p` moves the references' success by at most 4 points, at higher densities clearly more (§9) |
 | Discount `γ` | 0.99 | 2026-12-04 | One value for all learned methods, not tuned (§2.9); already enforced by the PPO configuration |
 | Learning-curve eval interval / success threshold | | | |
-| Planner prediction horizon | | | |
+| Planner prediction horizon / risk weight | 3 steps / 4.0 | 2026-12-17 | Best success (426/480) over horizons {3, 5, 8} and risk weights {0.5, 1, 2, 4} on the locked validation split (`python scripts/tune_motion_planner.py`) |
 | Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-06 | Refitted on the regenerated 20,000 training scenarios (1.6 million decision-point moves; `python -m whnav.planners.fit_p`); unchanged from the provisional fit |
 | Auxiliary loss weight `λ` | | | |
 | `pos_weight` | | | |
@@ -331,4 +331,5 @@ Until 2026-12-06 development used provisional values: 6 workers, `f = 0.3`, `d �
 | 2026-12-04 | §3 how the references plan, including the fallback when every path is blocked | Reference controllers implemented (ENV-5, ENV-6) |
 | 2026-12-04 | §7 lane owners named; §10 worker speed and `γ` recorded | Both were already decided and in use; the names match the README |
 | 2026-12-05 | §3 how `p̂` is fitted; §10 `p̂` row added | Fit implemented (ENV-9) |
+| 2026-12-17 | §10 planner prediction horizon and risk weight set | EVAL-7 validation grid search selected 3 steps and a weight of 4.0 |
 | 2026-12-06 | §9 pilot result, density rule amended (4 workers instead of the 2 the ENV-7 rule selects); §10 grid, workers, distance, `f`, `d`, `p`, scenario counts locked, `p̂` refitted | Calibration pilot (ENV-7); scenarios regenerated as generator version 2 |
