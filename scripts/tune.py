@@ -1,5 +1,7 @@
 """Run or resume one equal-budget validation-only Optuna study."""
 
+from __future__ import annotations
+
 import argparse
 import fcntl
 import json
@@ -7,16 +9,18 @@ from dataclasses import asdict, replace
 from functools import partial
 from pathlib import Path
 from time import perf_counter
+from typing import TYPE_CHECKING
 
-import optuna
 import torch
-from optuna.trial import Trial, TrialState
 
 from whnav.agents.experiments import METHODS, fit, load_method_config
 from whnav.agents.policy_controller import PolicyController
 from whnav.agents.validation import curve_row, load_validation_settings, validation_subset
 from whnav.env.scenarios import load_scenarios
 from whnav.eval.runner import evaluate
+
+if TYPE_CHECKING:
+    from optuna.trial import Trial
 
 
 def search_parameters(trial: Trial, space: dict[str, dict]) -> dict[str, int | float]:
@@ -33,6 +37,8 @@ def search_parameters(trial: Trial, space: dict[str, dict]) -> dict[str, int | f
 
 def main() -> None:
     """Keep completed trials in SQLite and restart interrupted trials."""
+    import optuna
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--space", type=Path, default=Path("configs/search_space.json"))
@@ -104,9 +110,9 @@ def main() -> None:
         if previous != signature:
             parser.error("existing study used a different training or validation protocol")
         study.set_user_attr("protocol", signature)
-        for trial in study.get_trials(deepcopy=False, states=(TrialState.RUNNING,)):
-            study.tell(trial.number, state=TrialState.FAIL)
-        completed = study.get_trials(deepcopy=False, states=(TrialState.COMPLETE,))
+        for trial in study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.RUNNING,)):
+            study.tell(trial.number, state=optuna.trial.TrialState.FAIL)
+        completed = study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
         remaining = max(0, protocol["n_trials"] - len(completed))
         if remaining:
             study.optimize(objective, n_trials=remaining)

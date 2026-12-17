@@ -1,7 +1,6 @@
 """Run one of the 15 learned-method experiments on the version-2 training mixture."""
 
 import argparse
-import fcntl
 import json
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -17,6 +16,8 @@ SEEDS = tuple(range(1, 6))
 
 def main() -> None:
     """Train from the chosen seed and mark completion after the last validation."""
+    import fcntl
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
