@@ -52,6 +52,10 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 
+## Learned methods
+
+- [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
+
 ## What the guideline grades, and where we cover it
 
 | Guideline item | Where |

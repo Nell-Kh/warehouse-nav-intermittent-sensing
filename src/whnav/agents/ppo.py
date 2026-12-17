@@ -41,6 +41,7 @@ from numpy.typing import NDArray
 from torch import Tensor, nn
 
 from whnav.agents.config import PPOConfig, load_ppo_config
+from whnav.agents.frame_stack import FrameStack
 from whnav.agents.networks import ActorCritic
 from whnav.env.scenario import Scenario, make_scenario
 from whnav.env.warehouse_env import WarehouseEnv
@@ -89,9 +90,12 @@ def train(
     """Train PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
     device = torch.device(device)
+    make_env = partial(WarehouseEnv, scenarios)
+    if config.frame_stack > 1:
+        make_env = partial(_stacked_env, scenarios, config.frame_stack)
     with closing(
         gym.vector.SyncVectorEnv(
-            [partial(WarehouseEnv, scenarios) for _ in range(config.num_envs)],
+            [make_env] * config.num_envs,
             autoreset_mode=gym.vector.AutoresetMode.SAME_STEP,
         )
     ) as envs:
@@ -101,6 +105,11 @@ def train(
         agent.to(device)
         updates, outcomes = _train(config, envs, agent, device)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
+
+
+def _stacked_env(scenarios: Sequence[Scenario], frame_stack: int) -> FrameStack:
+    """Build a fresh stack for one vector environment."""
+    return FrameStack(WarehouseEnv(scenarios), frame_stack)
 
 
 def _train(
@@ -265,7 +274,7 @@ def _optimize(
 
 
 def make_demo_scenarios() -> list[Scenario]:
-    """Build 20 same-sized smoke-training cases pending the scenario generator."""
+    """Build 20 same-sized cases for smoke training."""
     layout = (
         "###########",
         "#.........#",
@@ -276,9 +285,9 @@ def make_demo_scenarios() -> list[Scenario]:
         "###########",
     )
     conditions = (("none", 0, 0.0),) * 2 + (
-        ("scattered", 1, 0.3),
-        ("consecutive", 2, 0.3),
-        ("consecutive", 4, 0.3),
+        ("scattered", 1, 0.4),
+        ("consecutive", 2, 0.4),
+        ("consecutive", 4, 0.4),
     ) * 6
     rule_adherence = (0.5, 0.7, 0.9, 1.0)
     return [

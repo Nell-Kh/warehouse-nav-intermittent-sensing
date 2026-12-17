@@ -26,9 +26,9 @@ def make_demo_scenarios() -> list[Scenario]:
         "###########",
     )
     conditions = (("none", 0, 0.0),) * 2 + (
-        ("scattered", 1, 0.3),
-        ("consecutive", 2, 0.3),
-        ("consecutive", 4, 0.3),
+        ("scattered", 1, 0.4),
+        ("consecutive", 2, 0.4),
+        ("consecutive", 4, 0.4),
     ) * 6
     rule_adherence = (0.5, 0.7, 0.9, 1.0)
     return [

@@ -32,8 +32,11 @@ def assert_training_completed(result: TrainingResult, config: PPOConfig) -> None
         assert all(isfinite(metric) for metric in metrics)
 
 
-def test_short_ppo_training() -> None:
-    config = PPOConfig(total_timesteps=192, num_envs=4, num_steps=16, update_epochs=1)
+@pytest.mark.parametrize("frame_stack", [1, 4])
+def test_short_ppo_training(frame_stack: int) -> None:
+    config = PPOConfig(
+        total_timesteps=192, num_envs=4, num_steps=16, update_epochs=1, frame_stack=frame_stack
+    )
 
     result = train(config, make_demo_scenarios())
 
