@@ -152,14 +152,14 @@ class BeliefTracker:
                 slots = np.where(reserved[missing], -1, on_empty[missing]).argmax(axis=1)
                 self._positions[missing, slots] = cell
                 self._headings[missing, slots] = self._tables.sample_headings(
-                    self._positions[missing, slots], self._rng
+                    self._positions[missing, slots], self._rng, after_move=True
                 )
                 reserved[missing, slots] = True
                 on_empty[missing, slots] = False
 
         moved = self._rng.choice(candidates, size=np.count_nonzero(on_empty))
         self._positions[on_empty] = moved
-        self._headings[on_empty] = self._tables.sample_headings(moved, self._rng)
+        self._headings[on_empty] = self._tables.sample_headings(moved, self._rng, after_move=True)
 
     def _occupancy(self, positions: np.ndarray) -> np.ndarray:
         """Sum the weight of each occupied cell once per joint hypothesis."""

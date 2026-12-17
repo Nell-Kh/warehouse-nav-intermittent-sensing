@@ -6,6 +6,8 @@ from whnav.env.grid import GridMap
 from whnav.env.workers import Heading, WorkerState, forward_options, legal_headings, neighbor
 from whnav.env.workers import rule_heading as worker_rule_heading
 
+_OPPOSITE_HEADING = np.array([heading.back for heading in Heading], dtype=np.intp)
+
 
 class TransitionTables:
     """Worker movement indexed by flattened cell and incoming heading."""
@@ -46,10 +48,13 @@ class TransitionTables:
         """Mask of cells from which a worker can make a legal move."""
         return self._initial_count > 0
 
-    def sample_headings(self, cells: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-        """Draw one legal heading per worker when introducing a new hypothesis."""
+    def sample_headings(
+        self, cells: np.ndarray, rng: np.random.Generator, *, after_move: bool = False
+    ) -> np.ndarray:
+        """Draw headings of legal outgoing moves or of arrivals from adjacent cells."""
         indices = rng.integers(self._initial_count[cells])
-        return self._initial_headings[cells, indices]
+        headings = self._initial_headings[cells, indices]
+        return _OPPOSITE_HEADING[headings] if after_move else headings
 
     def advance(
         self, cells: np.ndarray, headings: np.ndarray, p_hat: float, rng: np.random.Generator

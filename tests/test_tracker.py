@@ -128,6 +128,20 @@ def test_repair_uses_union_of_occupied_cells_and_can_stack_workers() -> None:
     assert occupancy.sum() == 1.0
 
 
+def test_repaired_worker_heading_can_have_arrived_from_an_adjacent_cell() -> None:
+    grid = GridMap.from_strings(["#######", "#.....#", "###.###", "#######"])
+    tracker = _tracker(grid, n_workers=1)
+    tracker.observe(_reading(grid, (1, 4), [(1, 1)]))
+    tracker.observe(_reading(grid, (1, 4), [(1, 3)]))
+
+    # At this T-junction every incoming heading follows the rule east or west.
+    forecast = tracker.occupancy_ahead(1)[0]
+    assert forecast[2, 3] == 0.0
+    assert forecast[1, 2] > 0.0
+    assert forecast[1, 4] > 0.0
+    assert forecast.sum() == pytest.approx(1.0)
+
+
 def test_zero_workers_and_forecast_before_initialization() -> None:
     grid = GridMap.from_strings([".."])
     tracker = _tracker(grid, n_workers=0)
