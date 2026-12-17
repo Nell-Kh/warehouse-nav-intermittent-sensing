@@ -38,9 +38,15 @@ The optimization loss is $L_{\mathrm{policy}}-c_e H+c_v L_{\mathrm{value}}+\lamb
 
 The $\lambda=0$ ablation uses the same shared architecture, initialization seed, scenario order and minibatch random stream as method 2. The auxiliary head draws from a separate seeded stream after shared initialization. A CPU test verified exactly equal starting values for the shared parameters and agreement within an absolute tolerance of $10^{-6}$ after two PPO updates. This equivalence compares matched configurations.
 
+## Training curriculum
+
+All three methods use the same training curriculum. Each early episode keeps the layout, start, worker states, adherence value and worker seed of a version-2 no-outage training scenario. Its goal is sampled from free cells at exactly the current shortest-path distance, excluding worker starting cells. The usual deadline remains twice that distance. Training starts at distance 2 and advances by 2 whenever the policy succeeds in at least 60% of its last 200 episodes at the current distance. If a distance stalls for 500,000 environment steps, the mastery threshold drops to 40% once.
+
+At distance 14, the sampler begins drawing original training scenarios, with the shortest paths available first. It then expands the eligible set until the whole training mixture is available at 40% of the run. This cutoff applies regardless of the distance reached. A no-outage pilot reached 48 successes on 80 held-out versions of the task at 2,750,464 steps with four-frame PPO. Privileged A* reached 56 on the same episodes. The pilot used held-out scenarios for evaluation and training scenarios for every curriculum episode.
+
 ## Tuning and final training
 
-Each method has a seeded Optuna TPE study with 16 trials and 100,000 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
+Each method has a seeded Optuna TPE study with 16 trials and 1,499,136 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
 
 | Hyperparameter | Search space |
 | --- | --- |
@@ -54,8 +60,8 @@ Each method has a seeded Optuna TPE study with 16 trials and 100,000 environment
 | Occupancy loss weight, method 3 | Log-uniform from 0.05 to 2.0 |
 | Discount factor | Fixed at 0.99 |
 
-Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 500,000 environment steps per method and seed. Each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
+Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 7,999,488 environment steps per method and seed. The trainers use 16 parallel environments and 128 transitions per rollout. After the curriculum, each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
 
-We evaluate every 50,000 environment steps. Per run, the checkpoint with the highest mean validation return is selected, breaking ties by higher success rate and then earlier environmental step. Each selected checkpoint has a recorded SHA-256 hash. This keeps the choice tied to the fixed validation cases while reserving the test split for final evaluation.
+We evaluate every 51,200 environment steps. Per run, the checkpoint with the highest mean validation return is selected, breaking ties by higher success rate and then earlier environmental step. Each selected checkpoint has a recorded SHA-256 hash. This keeps the choice tied to the fixed validation cases while reserving the test split for final evaluation.
 
 All experiments use PyTorch on the CPU of one Apple M5 MacBook Air with four performance cores, six efficiency cores and 24 GB RAM. Single-process timing runs of 50,000 environment steps gave approximately 500 steps/s for four-frame PPO and 366 steps/s for recurrent PPO. The experiment logs record wall time for each training seed. Winning trial settings and final training times will be added once the runs finish.
