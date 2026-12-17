@@ -1,7 +1,7 @@
 {
   "n_trials": 16,
-  "steps_per_trial": 1499136,
-  "steps_per_run": 7999488,
+  "steps_per_trial": 999424,
+  "steps_per_run": 5998592,
   "training_seed": 100,
   "sampler_seed": 0,
   "training": {"num_envs": 16, "num_steps": 128, "curriculum": true},
