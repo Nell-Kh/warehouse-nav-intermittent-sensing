@@ -10,7 +10,7 @@ Full design: [docs/SPEC.md](docs/SPEC.md) · Progress: [docs/PLAN.md](docs/PLAN.
 
 ## Status
 
-Working on `main`: the Gymnasium environment with generated layouts and pre-generated scenario splits (`whnav.env`), the PPO core and the auxiliary occupancy target (`whnav.agents`), the episode runner and results files (`whnav.eval`), and the A\* references and freeze heuristic (`whnav.planners`). Next: the calibration pilot, method 1 and the planner's tracker. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
+Working on `main`: the Gymnasium environment with generated layouts and pre-generated scenario splits (`whnav.env`), the PPO core and the auxiliary occupancy target (`whnav.agents`), the episode runner and results files (`whnav.eval`), and the A\* references and freeze heuristic (`whnav.planners`). The calibration pilot has locked the experiment's settings ([SPEC §9–10](docs/SPEC.md#9-calibration-pilot-env-7), `docs/pilot/`). Next: method 1, the planner's tracker and training on the final scenarios. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
 
 ## Setup
 
