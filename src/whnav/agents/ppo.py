@@ -27,7 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from functools import partial
@@ -62,6 +62,9 @@ class PPOUpdate:
     approx_kl: float
 
 
+UpdateCallback = Callable[[nn.Module, PPOUpdate], None]
+
+
 @dataclass(frozen=True)
 class TrainingResult(Generic[_Agent]):
     """Trained policy, update metrics and training episode outcome counts."""
@@ -88,7 +91,11 @@ class _Batch:
 
 
 def train(
-    config: PPOConfig, scenarios: Sequence[Scenario], *, device: str | torch.device = "cpu"
+    config: PPOConfig,
+    scenarios: Sequence[Scenario],
+    *,
+    device: str | torch.device = "cpu",
+    on_update: UpdateCallback | None = None,
 ) -> TrainingResult[ActorCritic]:
     """Train PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
@@ -106,7 +113,7 @@ def train(
             torch.manual_seed(config.seed)
             agent = ActorCritic(envs.single_observation_space, envs.single_action_space.n)
         agent.to(device)
-        updates, outcomes = _train(config, envs, agent, device)
+        updates, outcomes = _train(config, envs, agent, device, on_update)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
 
 
@@ -116,7 +123,11 @@ def _stacked_env(scenarios: Sequence[Scenario], frame_stack: int) -> FrameStack:
 
 
 def _train(
-    config: PPOConfig, envs: gym.vector.SyncVectorEnv, agent: ActorCritic, device: torch.device
+    config: PPOConfig,
+    envs: gym.vector.SyncVectorEnv,
+    agent: ActorCritic,
+    device: torch.device,
+    on_update: UpdateCallback | None,
 ) -> tuple[list[PPOUpdate], Counter[str]]:
     """Collect rollout batches and update the shared policy and value network."""
     optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
@@ -176,6 +187,8 @@ def _train(
         )
         env_steps = (iteration + 1) * config.batch_size
         updates.append(_optimize(config, agent, optimizer, batch, shuffle_rng, env_steps))
+        if on_update is not None:
+            on_update(agent, updates[-1])
     return updates, outcomes
 
 

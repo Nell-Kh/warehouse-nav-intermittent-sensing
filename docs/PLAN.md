@@ -56,6 +56,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 - [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
 - [x] RL-4 (#24): Recurrent PPO and seeded no-outage comparison (Zahi)
+- [x] RL-5 (#25): Policy state, validation learning curves and checkpoints (Zahi)
 
 ## What the guideline grades, and where we cover it
 
