@@ -1,7 +1,10 @@
 """Shared learned-method training entry points for tuning and final runs."""
 
+import csv
 from collections.abc import Sequence
+from dataclasses import asdict, fields
 from pathlib import Path
+from typing import TextIO
 
 from torch import nn
 
@@ -11,7 +14,8 @@ from whnav.agents.config import (
     load_ppo_config,
     load_recurrent_config,
 )
-from whnav.agents.ppo import TrainingResult, UpdateCallback, train
+from whnav.agents.curriculum import CurriculumProgress
+from whnav.agents.ppo import PPOUpdate, TrainingResult, UpdateCallback, train
 from whnav.agents.recurrent_ppo import train as train_recurrent
 from whnav.env.scenario import Scenario
 
@@ -44,3 +48,19 @@ def fit(
     if isinstance(config, RecurrentPPOConfig):
         return train_recurrent(config, scenarios, device="cpu", on_update=on_update)
     return train(config, scenarios, device="cpu", on_update=on_update)
+
+
+class CurriculumLog:
+    """Stream every curriculum update to a diagnostic CSV."""
+
+    def __init__(self, stream: TextIO) -> None:
+        self._stream = stream
+        names = ("env_steps", *(field.name for field in fields(CurriculumProgress)))
+        self._writer = csv.DictWriter(stream, fieldnames=names)
+        self._writer.writeheader()
+
+    def __call__(self, agent: nn.Module, update: PPOUpdate) -> None:
+        """Write the state at this rollout boundary if the curriculum is enabled."""
+        if update.curriculum is not None:
+            self._writer.writerow({"env_steps": update.env_steps, **asdict(update.curriculum)})
+            self._stream.flush()

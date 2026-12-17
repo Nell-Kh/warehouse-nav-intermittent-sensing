@@ -2,12 +2,13 @@
 
 import argparse
 import json
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 from pathlib import Path
 
 import torch
 
-from whnav.agents.experiments import METHODS, fit, load_method_config
+from whnav.agents.experiments import METHODS, CurriculumLog, fit, load_method_config
 from whnav.agents.validation import ValidationRecorder, load_validation_settings
 from whnav.env.scenarios import load_scenarios, sha256_file
 
@@ -44,7 +45,7 @@ def main() -> None:
     runs_dir = args.results_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
     summary = runs_dir / f"{args.method}_seed{args.seed}.json"
-    with summary.with_suffix(".lock").open("a") as lock:
+    with summary.with_suffix(".lock").open("a") as lock, ExitStack() as outputs:
         fcntl.flock(lock, fcntl.LOCK_EX)
         summary.unlink(missing_ok=True)
         print(
@@ -52,7 +53,20 @@ def main() -> None:
             f"on {len(training)} scenarios, {len(recorder.scenarios)} validation cases",
             flush=True,
         )
-        result = fit(config, training, on_update=recorder)
+        on_update = recorder
+        if config.curriculum:
+            log_dir = args.results_dir / "curriculum"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log_path = log_dir / f"{args.method}_seed{args.seed}.csv"
+            stream = outputs.enter_context(log_path.open("w", newline="", encoding="utf-8"))
+            curriculum = CurriculumLog(stream)
+
+            def record_update(agent, update) -> None:
+                curriculum(agent, update)
+                recorder(agent, update)
+
+            on_update = record_update
+        result = fit(config, training, on_update=on_update)
         report = {
             "method": args.method,
             "seed": args.seed,
