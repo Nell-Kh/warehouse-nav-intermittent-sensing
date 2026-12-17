@@ -46,7 +46,7 @@ At distance 14, the sampler begins drawing original training scenarios, with the
 
 ## Tuning and final training
 
-Each method has a seeded Optuna TPE study with 16 trials and 1,499,136 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
+Each method has a seeded Optuna TPE study with 16 planned trials and 999,424 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
 
 | Hyperparameter | Search space |
 | --- | --- |
@@ -60,7 +60,7 @@ Each method has a seeded Optuna TPE study with 16 trials and 1,499,136 environme
 | Occupancy loss weight, method 3 | Log-uniform from 0.05 to 2.0 |
 | Discount factor | Fixed at 0.99 |
 
-Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 7,999,488 environment steps per method and seed. The trainers use 16 parallel environments and 128 transitions per rollout. After the curriculum, each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
+Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 5,998,592 planned environment steps per method and seed. The trainers use 16 parallel environments and 128 transitions per rollout. After the curriculum, each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
 
 We evaluate every 51,200 environment steps. Per run, the checkpoint with the highest mean validation return is selected, breaking ties by higher success rate and then earlier environmental step. Each selected checkpoint has a recorded SHA-256 hash. This keeps the choice tied to the fixed validation cases while reserving the test split for final evaluation.
 
