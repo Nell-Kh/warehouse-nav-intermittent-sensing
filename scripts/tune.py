@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import fcntl
 import json
+from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 from functools import partial
 from pathlib import Path
@@ -13,10 +15,18 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from whnav.agents.config import PPOConfig
 from whnav.agents.experiments import METHODS, CurriculumLog, fit, load_method_config
 from whnav.agents.policy_controller import PolicyController
-from whnav.agents.validation import curve_row, load_validation_settings, validation_subset
+from whnav.agents.validation import (
+    ValidationSettings,
+    curve_row,
+    load_validation_settings,
+    validation_subset,
+)
+from whnav.env.scenario import Scenario
 from whnav.env.scenarios import load_scenarios, sha256_file
+from whnav.eval.results import LearningCurveRow
 from whnav.eval.runner import evaluate
 
 if TYPE_CHECKING:
@@ -35,6 +45,62 @@ def search_parameters(trial: Trial, space: dict[str, dict]) -> dict[str, int | f
     return values
 
 
+def score_configuration(
+    method: str,
+    config: PPOConfig,
+    training: Sequence[Scenario],
+    validation: Sequence[Scenario],
+    settings: ValidationSettings,
+    curriculum_log: Path,
+) -> LearningCurveRow:
+    """Train and score one configuration, independent of the study coordinator."""
+    start = perf_counter()
+    log = nullcontext()
+    if config.curriculum:
+        curriculum_log.parent.mkdir(parents=True, exist_ok=True)
+        log = curriculum_log.open("w", newline="", encoding="utf-8")
+    with log as stream:
+        result = fit(config, training, on_update=CurriculumLog(stream) if stream else None)
+    episodes = evaluate(
+        partial(PolicyController, result.agent, k=config.frame_stack, method=method),
+        validation,
+        method=method,
+        train_seed=config.seed,
+        n_jobs=settings.n_jobs,
+    )
+    return curve_row(
+        episodes,
+        method=method,
+        seed=config.seed,
+        step=result.env_steps,
+        elapsed=perf_counter() - start,
+    )
+
+
+def evaluate_candidate(method: str, candidate_path: Path, validation_path: Path) -> None:
+    """Evaluate a reserved trial with an independently restartable result file."""
+    candidate = json.loads(candidate_path.read_text(encoding="utf-8"))
+    config = load_method_config(method, candidate_path.with_name("config.json"))
+    settings = load_validation_settings(validation_path)
+    torch.set_num_threads(settings.torch_threads)
+    result_path = candidate_path.with_name("result.json")
+    with result_path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if result_path.exists():
+            return
+        hashes = "configs/scenario_hashes.json"
+        training = load_scenarios("train", "scenarios", hashes=hashes)
+        val = validation_subset(load_scenarios("val", "scenarios", hashes=hashes), settings.n_bases)
+        if candidate["steps"] != config.total_timesteps:
+            raise ValueError("reserved trial step count differs from its configuration")
+        row = score_configuration(
+            method, config, training, val, settings, candidate_path.with_name("curriculum.csv")
+        )
+        temporary = result_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(asdict(row), indent=2) + "\n", encoding="utf-8")
+        temporary.replace(result_path)
+
+
 def main() -> None:
     """Keep completed trials in SQLite and restart interrupted trials."""
     import optuna
@@ -43,9 +109,13 @@ def main() -> None:
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--space", type=Path, default=Path("configs/search_space.json"))
     parser.add_argument("--validation", type=Path, default=Path("configs/validation.json"))
-    parser.add_argument("--storage-dir", type=Path, default=Path("optuna/stage0-v2"))
+    parser.add_argument("--storage-dir", type=Path, default=Path("optuna/stage0-deadline"))
     parser.add_argument("--config-out", type=Path, default=Path("configs"))
+    parser.add_argument("--candidate", type=Path)
     args = parser.parse_args()
+    if args.candidate is not None:
+        evaluate_candidate(args.method, args.candidate, args.validation)
+        return
     method = args.method
     settings = load_validation_settings(args.validation)
     torch.set_num_threads(settings.torch_threads)
@@ -66,28 +136,13 @@ def main() -> None:
     def objective(trial: Trial) -> float:
         """Fit one trial and score it by held-out mean episode return."""
         config = replace(trial_config, **search_parameters(trial, search))
-        start = perf_counter()
-        if config.curriculum:
-            log_dir = args.storage_dir / "curriculum"
-            log_dir.mkdir(parents=True, exist_ok=True)
-            log_path = log_dir / f"{method}_trial{trial.number}.csv"
-            with log_path.open("w", newline="", encoding="utf-8") as stream:
-                result = fit(config, training, on_update=CurriculumLog(stream))
-        else:
-            result = fit(config, training)
-        episodes = evaluate(
-            partial(PolicyController, result.agent, k=config.frame_stack, method=method),
+        row = score_configuration(
+            method,
+            config,
+            training,
             val,
-            method=method,
-            train_seed=config.seed,
-            n_jobs=settings.n_jobs,
-        )
-        row = curve_row(
-            episodes,
-            method=method,
-            seed=config.seed,
-            step=result.env_steps,
-            elapsed=perf_counter() - start,
+            settings,
+            args.storage_dir / "curriculum" / f"{method}_trial{trial.number}.csv",
         )
         trial.set_user_attr("success_rate", row.success_rate)
         trial.set_user_attr("collision_rate", row.collision_rate)
