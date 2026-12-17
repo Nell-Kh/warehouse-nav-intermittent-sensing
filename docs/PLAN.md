@@ -53,6 +53,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 - [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
 - [x] EVAL-7 (#38): Motion-predicting planner with time-expanded A* and validation tuning (Mohammed)
+- [ ] EVAL-8 (#39): Evaluator, completeness checks, reproduction commands and four-controller validation dry run verified. The RL-5 loader, RL-9 checkpoints, final test evaluation and TEAM-5 reproduction remain pending (Mohammed)
 
 ## What the guideline grades, and where we cover it
 

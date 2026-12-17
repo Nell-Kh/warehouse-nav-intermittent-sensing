@@ -32,6 +32,33 @@ python scripts/generate_scenarios.py --check
 
 This writes `scenarios/{train,dev,val,test}.jsonl` and fails if a file differs from the hashes in `configs/scenario_hashes.json`. Load a split with `whnav.env.scenarios.load_scenarios("train", hashes="configs/scenario_hashes.json")`.
 
+## Reproduce the results
+
+Generate the locked scenarios and check their SHA-256 hashes.
+
+```sh
+python scripts/generate_scenarios.py --check
+```
+
+Download the 15 validation-selected checkpoints from the team's shared drive into `checkpoints/`. Use the matching `configs/checkpoints_manifest.json` from RL-9. The manifest records one checkpoint for each combination of `ppo4`, `rppo`, and `rppo_aux` with training seeds 1–5. Each entry uses `method`, `seed`, `filename` relative to `checkpoints/`, and `sha256`. The training run also records `selected_step` and `validation_score`. Evaluation checks the file hashes before running the RL-5 checkpoint loader.
+
+```sh
+python scripts/evaluate.py --split test --n-jobs 4
+python scripts/make_figures.py --split test
+```
+
+The evaluator checks the scenario hash and writes one CSV per run in `results/test/`. The locked test split should yield 19 CSVs and 45,600 episode rows. The figure script reads those CSVs and writes the navigation PDFs, PNGs, and tables into `report/figures/`. The evaluator prints the elapsed time. Full evaluation time depends on the checkpoints and the number of CPU workers.
+
+For a validation dry run with the three reference controllers and the motion planner, use a separate output root.
+
+```sh
+python scripts/generate_scenarios.py --splits val --check
+python scripts/evaluate.py --split val --references-only --n-jobs 4 --results results/dry-run
+python scripts/make_figures.py --split val --results results/dry-run --out results/dry-run/figures
+```
+
+The four-controller validation evaluation took about 2 seconds with four workers in our dry run. The scenario check and figure exports take a few more seconds. It produced 1,920 rows, including 426 planner successes out of 480 scenarios. To include early learned checkpoints in a validation dry run, supply their manifest with `--manifest` in place of `--references-only` and use a separate `--results` root.
+
 ## Run the tests
 
 ```
