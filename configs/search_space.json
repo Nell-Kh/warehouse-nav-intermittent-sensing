@@ -1,9 +1,10 @@
 {
   "n_trials": 16,
-  "steps_per_trial": 100000,
-  "steps_per_run": 500000,
+  "steps_per_trial": 1499136,
+  "steps_per_run": 7999488,
   "training_seed": 100,
   "sampler_seed": 0,
+  "training": {"num_envs": 16, "num_steps": 128, "curriculum": true},
   "common": {
     "learning_rate": {"range": [0.0001, 0.001], "log": true},
     "ent_coef": {"range": [0.001, 0.05], "log": true},

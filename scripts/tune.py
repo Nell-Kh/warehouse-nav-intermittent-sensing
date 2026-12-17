@@ -13,10 +13,10 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from whnav.agents.experiments import METHODS, fit, load_method_config
+from whnav.agents.experiments import METHODS, CurriculumLog, fit, load_method_config
 from whnav.agents.policy_controller import PolicyController
 from whnav.agents.validation import curve_row, load_validation_settings, validation_subset
-from whnav.env.scenarios import load_scenarios
+from whnav.env.scenarios import load_scenarios, sha256_file
 from whnav.eval.runner import evaluate
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ def main() -> None:
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--space", type=Path, default=Path("configs/search_space.json"))
     parser.add_argument("--validation", type=Path, default=Path("configs/validation.json"))
-    parser.add_argument("--storage-dir", type=Path, default=Path("optuna"))
+    parser.add_argument("--storage-dir", type=Path, default=Path("optuna/stage0-v2"))
     parser.add_argument("--config-out", type=Path, default=Path("configs"))
     args = parser.parse_args()
     method = args.method
@@ -55,15 +55,26 @@ def main() -> None:
     training = load_scenarios("train", "scenarios", hashes=hashes)
     val = validation_subset(load_scenarios("val", "scenarios", hashes=hashes), settings.n_bases)
     search = protocol["common"] | protocol.get(method, {})
+    training_settings = protocol.get("training", {})
     trial_config = replace(
-        base, total_timesteps=protocol["steps_per_trial"], seed=protocol["training_seed"]
+        base,
+        **training_settings,
+        total_timesteps=protocol["steps_per_trial"],
+        seed=protocol["training_seed"],
     )
 
     def objective(trial: Trial) -> float:
         """Fit one trial and score it by held-out mean episode return."""
         config = replace(trial_config, **search_parameters(trial, search))
         start = perf_counter()
-        result = fit(config, training)
+        if config.curriculum:
+            log_dir = args.storage_dir / "curriculum"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log_path = log_dir / f"{method}_trial{trial.number}.csv"
+            with log_path.open("w", newline="", encoding="utf-8") as stream:
+                result = fit(config, training, on_update=CurriculumLog(stream))
+        else:
+            result = fit(config, training)
         episodes = evaluate(
             partial(PolicyController, result.agent, k=config.frame_stack, method=method),
             val,
@@ -101,8 +112,8 @@ def main() -> None:
             load_if_exists=True,
         )
         signature = {
-            "seed": trial_config.seed,
-            "steps": trial_config.total_timesteps,
+            "training_config": asdict(trial_config),
+            "scenario_hashes_sha256": sha256_file(hashes),
             "search": search,
             "validation_ids": [scenario.scenario_id for scenario in val],
         }
@@ -119,7 +130,7 @@ def main() -> None:
         study.trials_dataframe().to_csv(args.storage_dir / f"{method}_trials.csv", index=False)
         best = replace(
             base,
-            **study.best_params,
+            **(training_settings | study.best_params),
             total_timesteps=protocol["steps_per_run"],
         )
         args.config_out.mkdir(parents=True, exist_ok=True)
