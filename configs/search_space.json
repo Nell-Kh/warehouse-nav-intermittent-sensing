@@ -1,0 +1,19 @@
+{
+  "n_trials": 16,
+  "steps_per_trial": 100000,
+  "steps_per_run": 500000,
+  "training_seed": 100,
+  "sampler_seed": 0,
+  "common": {
+    "learning_rate": {"range": [0.0001, 0.001], "log": true},
+    "ent_coef": {"range": [0.001, 0.05], "log": true},
+    "clip_coef": {"range": [0.1, 0.3]},
+    "gae_lambda": {"range": [0.9, 0.99]},
+    "update_epochs": {"choices": [2, 4, 8]},
+    "num_minibatches": {"choices": [2, 4]},
+    "hidden": {"choices": [128, 256]}
+  },
+  "rppo_aux": {
+    "lam": {"range": [0.05, 2.0], "log": true}
+  }
+}

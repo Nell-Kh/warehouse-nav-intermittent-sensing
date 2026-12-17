@@ -39,11 +39,13 @@ LSTMState = tuple[Tensor, Tensor]
 class RecurrentAgent(nn.Module):
     """Shared warehouse encoder, LSTM, and categorical actor and critic heads."""
 
-    def __init__(self, observation_space: gym.spaces.Dict, num_actions: int) -> None:
+    def __init__(
+        self, observation_space: gym.spaces.Dict, num_actions: int, hidden_size: int = 128
+    ) -> None:
         super().__init__()
         grid_shape = observation_space["grid"].shape
         (n_scalars,) = observation_space["scalars"].shape
-        encoder_size, hidden_size = 256, 128
+        encoder_size = 256
         self.encoder = Encoder(grid_shape, n_scalars, encoder_size)
         self.lstm = nn.LSTM(encoder_size, hidden_size)
         nn.init.orthogonal_(self.lstm.weight_ih_l0)
@@ -127,7 +129,7 @@ def build_recurrent_agent(
     """Initialize paired shared weights and draw auxiliary weights independently."""
     with torch.random.fork_rng():
         torch.manual_seed(config.seed)
-        agent = RecurrentAgent(space, num_actions)
+        agent = RecurrentAgent(space, num_actions, hidden_size=config.hidden)
         if config.method == "rppo_aux":
             with torch.random.fork_rng():
                 torch.manual_seed((config.seed + 1_000_003) % 2**64)

@@ -66,7 +66,7 @@ def load_controller(path: str | Path, *, threads: int | None = None) -> PolicyCo
     with torch.random.fork_rng(devices=[]):
         if method == "ppo4":
             config = PPOConfig(**payload["config"])
-            agent = ActorCritic(space, payload["num_actions"])
+            agent = ActorCritic(space, payload["num_actions"], hidden=config.hidden)
         elif method in ("rppo", "rppo_aux"):
             config = RecurrentPPOConfig(**payload["config"])
             agent = build_recurrent_agent(config, space, payload["num_actions"])

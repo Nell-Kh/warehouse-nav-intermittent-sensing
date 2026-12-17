@@ -1,0 +1,138 @@
+"""Run or resume one equal-budget validation-only Optuna study."""
+
+import argparse
+import fcntl
+import json
+from dataclasses import asdict, replace
+from functools import partial
+from pathlib import Path
+from time import perf_counter
+
+import optuna
+import torch
+from optuna.trial import Trial, TrialState
+
+from whnav.agents.experiments import METHODS, fit, load_method_config
+from whnav.agents.policy_controller import PolicyController
+from whnav.agents.validation import curve_row, load_validation_settings, validation_subset
+from whnav.env.scenarios import load_scenarios
+from whnav.eval.runner import evaluate
+
+
+def search_parameters(trial: Trial, space: dict[str, dict]) -> dict[str, int | float]:
+    """Draw categorical and continuous values from the declared space."""
+    values = {}
+    for name, rule in space.items():
+        if "choices" in rule:
+            values[name] = trial.suggest_categorical(name, rule["choices"])
+        else:
+            low, high = rule["range"]
+            values[name] = trial.suggest_float(name, low, high, log=rule.get("log", False))
+    return values
+
+
+def main() -> None:
+    """Keep completed trials in SQLite and restart interrupted trials."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--method", choices=METHODS, required=True)
+    parser.add_argument("--space", type=Path, default=Path("configs/search_space.json"))
+    parser.add_argument("--validation", type=Path, default=Path("configs/validation.json"))
+    parser.add_argument("--storage-dir", type=Path, default=Path("optuna"))
+    parser.add_argument("--config-out", type=Path, default=Path("configs"))
+    args = parser.parse_args()
+    method = args.method
+    settings = load_validation_settings(args.validation)
+    torch.set_num_threads(settings.torch_threads)
+    protocol = json.loads(args.space.read_text(encoding="utf-8"))
+    base = load_method_config(method)
+    hashes = "configs/scenario_hashes.json"
+    training = load_scenarios("train", "scenarios", hashes=hashes)
+    val = validation_subset(load_scenarios("val", "scenarios", hashes=hashes), settings.n_bases)
+    search = protocol["common"] | protocol.get(method, {})
+    trial_config = replace(
+        base, total_timesteps=protocol["steps_per_trial"], seed=protocol["training_seed"]
+    )
+
+    def objective(trial: Trial) -> float:
+        """Fit one trial and score it by held-out mean episode return."""
+        config = replace(trial_config, **search_parameters(trial, search))
+        start = perf_counter()
+        result = fit(config, training)
+        episodes = evaluate(
+            partial(PolicyController, result.agent, k=config.frame_stack, method=method),
+            val,
+            method=method,
+            train_seed=config.seed,
+            n_jobs=settings.n_jobs,
+        )
+        row = curve_row(
+            episodes,
+            method=method,
+            seed=config.seed,
+            step=result.env_steps,
+            elapsed=perf_counter() - start,
+        )
+        trial.set_user_attr("success_rate", row.success_rate)
+        trial.set_user_attr("collision_rate", row.collision_rate)
+        trial.set_user_attr("deadline_rate", row.deadline_rate)
+        trial.set_user_attr("n_episodes", row.n_episodes)
+        trial.set_user_attr("wall_clock_s", row.wall_clock_s)
+        trial.set_user_attr("env_steps", row.env_steps)
+        return row.mean_return
+
+    args.storage_dir.mkdir(parents=True, exist_ok=True)
+    database = args.storage_dir / f"{method}.db"
+    # Different methods can run in parallel. A process lock distinguishes stale
+    # RUNNING trials from active work and preserves the quota on restarts.
+    with (args.storage_dir / f"{method}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        study = optuna.create_study(
+            study_name=method,
+            direction="maximize",
+            sampler=optuna.samplers.TPESampler(seed=protocol["sampler_seed"]),
+            pruner=optuna.pruners.NopPruner(),
+            storage=f"sqlite:///{database}",
+            load_if_exists=True,
+        )
+        signature = {
+            "seed": trial_config.seed,
+            "steps": trial_config.total_timesteps,
+            "search": search,
+            "validation_ids": [scenario.scenario_id for scenario in val],
+        }
+        previous = study.user_attrs.get("protocol", signature)
+        if previous != signature:
+            parser.error("existing study used a different training or validation protocol")
+        study.set_user_attr("protocol", signature)
+        for trial in study.get_trials(deepcopy=False, states=(TrialState.RUNNING,)):
+            study.tell(trial.number, state=TrialState.FAIL)
+        completed = study.get_trials(deepcopy=False, states=(TrialState.COMPLETE,))
+        remaining = max(0, protocol["n_trials"] - len(completed))
+        if remaining:
+            study.optimize(objective, n_trials=remaining)
+        study.trials_dataframe().to_csv(args.storage_dir / f"{method}_trials.csv", index=False)
+        best = replace(
+            base,
+            **study.best_params,
+            total_timesteps=protocol["steps_per_run"],
+        )
+        args.config_out.mkdir(parents=True, exist_ok=True)
+        path = args.config_out / f"{method}_best.json"
+        path.write_text(json.dumps(asdict(best), indent=2) + "\n", encoding="utf-8")
+        print(
+            json.dumps(
+                {
+                    "method": method,
+                    "best_trial": study.best_trial.number,
+                    "mean_val_return": study.best_value,
+                    "val_success_rate": study.best_trial.user_attrs["success_rate"],
+                    "config": asdict(best),
+                },
+                indent=2,
+            ),
+            flush=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

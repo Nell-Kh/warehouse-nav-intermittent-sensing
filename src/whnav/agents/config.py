@@ -31,11 +31,13 @@ class PPOConfig:
     max_grad_norm: float = 0.5
     target_kl: float | None = None
     frame_stack: int = 1
+    hidden: int = 256
 
     def __post_init__(self) -> None:
         counts = (
             "total_timesteps", "num_envs", "num_steps", "num_minibatches", "update_epochs",
             "frame_stack",
+            "hidden",
         )
         for name in counts:
             value = getattr(self, name)
@@ -72,6 +74,7 @@ class PPOConfig:
 class RecurrentPPOConfig(PPOConfig):
     """PPO settings for minibatches of whole environment sequences."""
 
+    hidden: int = 128
     method: str = "rppo"
     lam: float = 0.0
     pos_weight: float = 1.0

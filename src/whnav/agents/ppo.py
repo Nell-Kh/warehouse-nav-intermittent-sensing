@@ -111,7 +111,9 @@ def train(
     ) as envs:
         with torch.random.fork_rng():
             torch.manual_seed(config.seed)
-            agent = ActorCritic(envs.single_observation_space, envs.single_action_space.n)
+            agent = ActorCritic(
+                envs.single_observation_space, envs.single_action_space.n, hidden=config.hidden
+            )
         agent.to(device)
         updates, outcomes = _train(config, envs, agent, device, on_update)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
