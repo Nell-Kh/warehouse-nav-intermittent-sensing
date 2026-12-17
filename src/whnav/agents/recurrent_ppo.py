@@ -16,7 +16,9 @@ import numpy as np
 import torch
 from torch import Tensor, nn
 from torch.distributions import Categorical
+from torch.nn import functional as F
 
+from whnav.agents.aux_target import AUX_SIZE, AuxTargetWrapper
 from whnav.agents.config import RecurrentPPOConfig
 from whnav.agents.networks import Encoder, layer_init
 from whnav.agents.ppo import (
@@ -50,6 +52,7 @@ class RecurrentAgent(nn.Module):
         nn.init.zeros_(self.lstm.bias_hh_l0)
         self.actor = layer_init(nn.Linear(hidden_size, num_actions), std=0.01)
         self.critic = layer_init(nn.Linear(hidden_size, 1), std=1.0)
+        self.aux_head: nn.Linear | None = None
 
     def initial_state(self, num_envs: int) -> LSTMState:
         """Create zero hidden and cell states on the policy's device."""
@@ -92,13 +95,49 @@ class RecurrentAgent(nn.Module):
     ) -> tuple[Tensor, Tensor, Tensor, Tensor, LSTMState]:
         """Sample or score actions and return the advanced LSTM state."""
         features, lstm_state = self.get_states(grid, scalars, lstm_state, done)
+        action, logprob, entropy, value = self.score_actions(features, action, generator=generator)
+        return action, logprob, entropy, value, lstm_state
+
+    def score_actions(
+        self,
+        features: Tensor,
+        action: Tensor | None = None,
+        *,
+        generator: torch.Generator | None = None,
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        """Sample or score actions from encoded features."""
         policy = Categorical(logits=self.actor(features))
         if action is None:
             if generator is None:
                 raise ValueError("sampling actions requires a torch.Generator")
             action = torch.multinomial(policy.probs, 1, generator=generator).squeeze(-1)
         value = self.critic(features).squeeze(-1)
-        return action, policy.log_prob(action), policy.entropy(), value, lstm_state
+        return action, policy.log_prob(action), policy.entropy(), value
+
+    def occupancy_logits(self, features: Tensor) -> Tensor:
+        """Return logits for the local occupancy grid."""
+        if self.aux_head is None:
+            raise RuntimeError("occupancy scores require an auxiliary head")
+        return self.aux_head(features).reshape(-1, AUX_SIZE, AUX_SIZE)
+
+
+def build_recurrent_agent(
+    config: RecurrentPPOConfig, space: gym.spaces.Dict, num_actions: int
+) -> RecurrentAgent:
+    """Initialize paired shared weights and draw auxiliary weights independently."""
+    with torch.random.fork_rng():
+        torch.manual_seed(config.seed)
+        agent = RecurrentAgent(space, num_actions)
+        if config.method == "rppo_aux":
+            with torch.random.fork_rng():
+                torch.manual_seed((config.seed + 1_000_003) % 2**64)
+                agent.aux_head = nn.Linear(agent.lstm.hidden_size, AUX_SIZE * AUX_SIZE)
+    return agent
+
+
+def _aux_env(scenarios: Sequence[Scenario]) -> AuxTargetWrapper:
+    """Label each observation at the step it is returned."""
+    return AuxTargetWrapper(WarehouseEnv(scenarios))
 
 
 def train(
@@ -111,16 +150,16 @@ def train(
     """Train recurrent PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
     device = torch.device(device)
+    make_env = partial(_aux_env if config.method == "rppo_aux" else WarehouseEnv, scenarios)
     with closing(
         gym.vector.SyncVectorEnv(
-            [partial(WarehouseEnv, scenarios) for _ in range(config.num_envs)],
+            [make_env] * config.num_envs,
             autoreset_mode=gym.vector.AutoresetMode.SAME_STEP,
         )
     ) as envs:
-        with torch.random.fork_rng():
-            torch.manual_seed(config.seed)
-            agent = RecurrentAgent(envs.single_observation_space, envs.single_action_space.n)
-        agent.to(device)
+        agent = build_recurrent_agent(
+            config, envs.single_observation_space, envs.single_action_space.n
+        ).to(device)
         updates, outcomes = _train(config, envs, agent, device, on_update)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
 
@@ -148,7 +187,14 @@ def _train(
     dones = torch.empty_like(logprobs)
     updates: list[PPOUpdate] = []
     outcomes: Counter[str] = Counter()
-    initial_obs, _ = envs.reset(seed=config.seed)
+    targets: tuple[Tensor, Tensor] | None = None
+    if config.method == "rppo_aux":
+        label_shape = (*shape, AUX_SIZE, AUX_SIZE)
+        targets = (
+            torch.empty(label_shape, dtype=torch.float32, device=device),
+            torch.empty(label_shape, dtype=torch.bool, device=device),
+        )
+    initial_obs, infos = envs.reset(seed=config.seed)
     next_obs = _obs_tensors(initial_obs, device)
     next_done = torch.zeros(config.num_envs, dtype=torch.float32, device=device)
     lstm_state = agent.initial_state(config.num_envs)
@@ -163,6 +209,10 @@ def _train(
             for key, buffer in obs.items():
                 buffer[step] = next_obs[key]
             dones[step] = next_done
+            if targets is not None:
+                labels, masks = targets
+                labels[step] = torch.as_tensor(infos["aux_labels"], device=device)
+                masks[step] = torch.as_tensor(infos["aux_mask"], device=device)
             with torch.no_grad():
                 action, logprob, _, value, lstm_state = agent.get_action_and_value(
                     **next_obs, lstm_state=lstm_state, done=next_done, generator=action_rng
@@ -191,6 +241,7 @@ def _train(
             values=values.flatten(),
         )
         env_steps = (iteration + 1) * config.batch_size
+        flat_targets = None if targets is None else (labels.flatten(0, 1), masks.flatten(0, 1))
         updates.append(
             _optimize(
                 config,
@@ -201,6 +252,7 @@ def _train(
                 initial_lstm_state,
                 shuffle_rng,
                 env_steps,
+                flat_targets,
             )
         )
         if on_update is not None:
@@ -217,6 +269,7 @@ def _optimize(
     initial_lstm_state: LSTMState,
     shuffle_rng: np.random.Generator,
     env_steps: int,
+    targets: tuple[Tensor, Tensor] | None,
 ) -> PPOUpdate:
     """Shuffle environment columns while preserving their time order and initial state."""
     device = batch.actions.device
@@ -224,6 +277,7 @@ def _optimize(
         config.num_steps, config.num_envs
     )
     metrics: list[Tensor] = []
+    pos_weight = batch.values.new_tensor(config.pos_weight)
     for _ in range(config.update_epochs):
         env_indices = shuffle_rng.permutation(config.num_envs)
         for start in range(0, config.num_envs, config.envs_per_batch):
@@ -235,13 +289,10 @@ def _optimize(
                 initial_lstm_state[0].index_select(1, columns),
                 initial_lstm_state[1].index_select(1, columns),
             )
-            _, logprob, entropy, value, _ = agent.get_action_and_value(
-                batch.obs["grid"][mb],
-                batch.obs["scalars"][mb],
-                lstm_state,
-                dones[mb],
-                batch.actions[mb],
+            features, _ = agent.get_states(
+                batch.obs["grid"][mb], batch.obs["scalars"][mb], lstm_state, dones[mb]
             )
+            _, logprob, entropy, value = agent.score_actions(features, batch.actions[mb])
             loss, diagnostics = _ppo_loss(
                 config,
                 logprob,
@@ -252,6 +303,15 @@ def _optimize(
                 advantages=batch.advantages[mb],
                 returns=batch.returns[mb],
             )
+            if targets is not None and config.lam > 0:
+                labels, masks = targets
+                mask = masks[mb]
+                if mask.any():
+                    logits = agent.occupancy_logits(features)
+                    aux_loss = F.binary_cross_entropy_with_logits(
+                        logits[mask], labels[mb][mask], pos_weight=pos_weight
+                    )
+                    loss = loss + config.lam * aux_loss
             optimizer.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(agent.parameters(), config.max_grad_norm)

@@ -1,0 +1,5 @@
+{
+  "method": "rppo_aux",
+  "lam": 0.5,
+  "pos_weight": 37.900118280983044
+}
