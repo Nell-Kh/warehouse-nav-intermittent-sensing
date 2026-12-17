@@ -216,15 +216,17 @@ def test_without_workers_every_reference_takes_a_shortest_path(make):
     for sc in DEV:
         empty = dataclasses.replace(sc, scenario_id=f"{sc.scenario_id}-empty", workers=())
         result = run_episode(env, make(), empty, method=make.name)
-        assert result.outcome == "success"
         if make is FreezeHeuristic:
-            # One wait per missing reading before arrival.
+            # One wait per missing reading; heavy outages can run out the deadline.
             moves = t = 0
-            while moves < sc.shortest_path:
+            while moves < sc.shortest_path and t < sc.horizon:
                 moves += not sc.schedule[t]
                 t += 1
+            arrived = moves == sc.shortest_path
+            assert result.outcome == ("success" if arrived else "deadline")
             assert result.steps == t
         else:
+            assert result.outcome == "success"
             assert result.steps == sc.shortest_path
 
 

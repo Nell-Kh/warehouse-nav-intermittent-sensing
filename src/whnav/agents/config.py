@@ -29,9 +29,13 @@ class PPOConfig:
     vf_coef: float = 0.5
     max_grad_norm: float = 0.5
     target_kl: float | None = None
+    frame_stack: int = 1
 
     def __post_init__(self) -> None:
-        counts = ("total_timesteps", "num_envs", "num_steps", "num_minibatches", "update_epochs")
+        counts = (
+            "total_timesteps", "num_envs", "num_steps", "num_minibatches", "update_epochs",
+            "frame_stack",
+        )
         for name in counts:
             value = getattr(self, name)
             if type(value) is not int or value < 1:

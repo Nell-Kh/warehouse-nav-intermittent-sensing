@@ -42,12 +42,19 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-4 (#13): Replay and determinism tests (Nell)
 - [x] ENV-5 (#14): Last-seen A\* and privileged A\* (Nell)
 - [x] ENV-6 (#15): Freeze heuristic (Nell)
+- [x] ENV-7 (#16): Calibration pilot, SPEC §10 locked (Nell)
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
+- [ ] ENV-8 (#17): Rendering, the report's environment figures and the demo-video script done; the final video (method 1 vs method 3) follows the training runs (Nell)
+- [ ] ENV-10 (#19): Replays, AP/AUROC and the scoring pipeline done; the numbers wait for the planner and method 3 (Nell)
 
 ## Planner and evaluation
 
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
+
+## Learned methods
+
+- [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
 
 ## What the guideline grades, and where we cover it
 
