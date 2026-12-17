@@ -52,6 +52,9 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 - [x] EVAL-3 (#34): Navigation outcome rates and success-only steps to goal per run (Mohammed)
+- [x] EVAL-4 (#35): Paired and independent bootstrap comparisons, including shared scenario-base resampling (Mohammed)
+
+For the report, show individual seed values beside the intervals. Percentile intervals from only five training seeds can be too narrow (EVAL-4, SPEC §6.3).
 
 ## What the guideline grades, and where we cover it
 
