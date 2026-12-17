@@ -2,7 +2,7 @@
 
 ## Algorithm and comparison
 
-The navigation problem is partially observable even when the sensor works. The robot knows the map and goal, but it sees anonymous workers only in a (7\times7) window. During an outage, the current observation contains no worker detections. Previous readings can help infer where workers may have moved, so we compare a short fixed observation history, a recurrent history, and a recurrent history trained with additional occupancy supervision.
+The navigation problem is partially observable even when the sensor works. The robot knows the map and goal, but it sees anonymous workers only in a 7×7 window. During an outage, the current observation contains no worker detections. Previous readings can help infer where workers may have moved, so we compare a short fixed observation history, a recurrent history, and a recurrent history trained with additional occupancy supervision.
 
 All three policies use proximal policy optimization (PPO) with a categorical actor over the four moves and wait, and a critic that estimates state value. PPO learns from rollouts of its current policy and uses a clipped likelihood-ratio objective to reuse a rollout across multiple minibatch passes. Our implementation adapts CleanRL's feed-forward PPO and the rollout and sequence-minibatch mechanics of its recurrent PPO. [Schulman et al. (2017)](https://arxiv.org/abs/1707.06347) · [Huang et al. (2022)](https://www.jmlr.org/papers/v23/21-1342.html)
 
@@ -12,7 +12,7 @@ A recurrent value-based agent such as DRQN could also integrate observations ove
 
 Each step supplies a six-channel map and three normalized scalars. The map encodes blocked cells, robot and goal positions, and three worker-observation states (seen empty, seen occupied, and unobserved). The scalars record whether the current reading is valid, time since a valid reading, and time remaining. All learned policies receive these observations. Previous actions, worker identities and simulator worker positions are excluded from the policy inputs. The actor samples from its categorical distribution at validation time, using a dedicated generator seeded from the training seed and scenario ID.
 
-The spatial encoder uses three (3\times3) convolutions with 32, 64 and 64 output channels, respectively. The third layer uses stride 2. The convolutional features are flattened, concatenated with the scalars, and projected through a ReLU layer. Each method shares its resulting features between its actor and critic.
+The spatial encoder uses three 3×3 convolutions with 32, 64 and 64 output channels, respectively. The third layer uses stride 2. The convolutional features are flattened, concatenated with the scalars, and projected through a ReLU layer. Each method shares its resulting features between its actor and critic.
 
 ```mermaid
 flowchart LR
@@ -26,17 +26,17 @@ flowchart LR
     L --> H["Method 3 occupancy logits, 9 × 9"]
 ```
 
-**Method 1, PPO with four frames.** We concatenate the latest four maps along the channel axis and concatenate the corresponding scalar vectors in the same oldest-to-newest order. The network receives a (24\times15\times15) map tensor and a 12-component vector. At the first step, all four slots contain the initial observation. Each subsequent step appends one frame and drops the oldest. The network has direct access to recent detections within the four-frame window, which can fall entirely inside a longer outage.
+**Method 1, PPO with four frames.** We concatenate the latest four maps along the channel axis and concatenate the corresponding scalar vectors in the same oldest-to-newest order. The network receives a 24×15×15 map tensor and a 12-component vector. At the first step, all four slots contain the initial observation. Each subsequent step appends one frame and drops the oldest. The network has direct access to recent detections within the four-frame window, which can fall entirely inside a longer outage.
 
 **Method 2, recurrent PPO.** The observation encoder yields a 256-component vector at each step and an LSTM updates both hidden and cell state. Both states start at zero at episode boundaries. Rollouts save the LSTM state at their start. PPO shuffles the environment columns for minibatching and preserves the temporal order within each column. Episode-start flags clear the corresponding state across same-step resets in the vectorized environment.
 
 ## Occupancy supervision
 
-Method 3 adds a linear prediction head to the LSTM features of method 2. Its 81 logits represent a (9\times9) patch centered on the current robot position. The target is current occupancy in unobserved traversable cells. When a reading is valid, the mask includes eligible cells outside the (7\times7) window. During an outage, it includes every eligible cell in the patch. Off-map cells, blocked cells and the robot's own cell are always excluded. The simulator supplies labels for the same time step as the policy observation. During replay, the sigmoid of each logit gives an occupancy score, and off-map entries are represented as NaN. Auxiliary supervision on shared features is motivated by work on learning representations from signals beyond the task reward. [Jaderberg et al. (2017)](https://arxiv.org/abs/1611.05397)
+Method 3 adds a linear prediction head to the LSTM features of method 2. Its 81 logits represent a 9×9 patch centered on the current robot position. The target is current occupancy in unobserved traversable cells. When a reading is valid, the mask includes eligible cells outside the 7×7 window. During an outage, it includes every eligible cell in the patch. Off-map cells, blocked cells and the robot's own cell are always excluded. The simulator supplies labels for the same time step as the policy observation. During replay, the sigmoid of each logit gives an occupancy score, and off-map entries are represented as NaN. Auxiliary supervision on shared features is motivated by work on learning representations from signals beyond the task reward. [Jaderberg et al. (2017)](https://arxiv.org/abs/1611.05397)
 
-The optimization loss is (L_{\mathrm{policy}}-c_e H+c_v L_{\mathrm{value}}+\lambda L_{\mathrm{occupancy}}). The last term is binary cross-entropy with logits on masked cells, with zero contribution when the mask is empty. A sample of 1,000 distinct training scenarios replayed with the freeze heuristic contained 15,218 positive cells and 576,764 negative cells. Their ratio gives the positive-class multiplier of 37.900118. We fit the loss weight (\lambda) on validation.
+The optimization loss is $L_{\mathrm{policy}}-c_e H+c_v L_{\mathrm{value}}+\lambda L_{\mathrm{occupancy}}$. The last term is binary cross-entropy with logits on masked cells, with zero contribution when the mask is empty. A sample of 1,000 distinct training scenarios replayed with the freeze heuristic contained 15,218 positive cells and 576,764 negative cells. Their ratio gives the positive-class multiplier of 37.900118. We fit the loss weight $\lambda$ on validation.
 
-The (\lambda=0) ablation uses the same shared architecture, initialization seed, scenario order and minibatch random stream as method 2. The auxiliary head draws from a separate seeded stream after shared initialization. A CPU test verified exactly equal starting values for the shared parameters and agreement within an absolute tolerance of (10^{-6}) after two PPO updates. This equivalence compares matched configurations.
+The $\lambda=0$ ablation uses the same shared architecture, initialization seed, scenario order and minibatch random stream as method 2. The auxiliary head draws from a separate seeded stream after shared initialization. A CPU test verified exactly equal starting values for the shared parameters and agreement within an absolute tolerance of $10^{-6}$ after two PPO updates. This equivalence compares matched configurations.
 
 ## Tuning and final training
 
@@ -44,7 +44,7 @@ Each method has a seeded Optuna TPE study with 16 trials and 100,000 environment
 
 | Hyperparameter | Search space |
 | --- | --- |
-| Learning rate | Log-uniform from (10^{-4}) to (10^{-3}) |
+| Learning rate | Log-uniform from $10^{-4}$ to $10^{-3}$ |
 | Entropy coefficient | Log-uniform from 0.001 to 0.05 |
 | PPO clip coefficient | Uniform from 0.1 to 0.3 |
 | GAE parameter | Uniform from 0.90 to 0.99 |
