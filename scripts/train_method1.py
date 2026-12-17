@@ -1,4 +1,4 @@
-"""Train frame-stack PPO on no-outage scenarios and compare with privileged A*."""
+"""Train PPO4 or recurrent PPO on no-outage scenarios and compare with privileged A*."""
 
 import argparse
 import json
@@ -11,9 +11,10 @@ from pathlib import Path
 
 import torch
 
-from whnav.agents.config import load_ppo_config
+from whnav.agents.config import load_ppo_config, load_recurrent_config
 from whnav.agents.policy_controller import PolicyController
 from whnav.agents.ppo import train
+from whnav.agents.recurrent_ppo import train as train_recurrent
 from whnav.env.scenarios import load_scenarios
 from whnav.eval.results import EpisodeResult
 from whnav.eval.runner import evaluate
@@ -41,7 +42,8 @@ def summarize(episodes: Sequence[EpisodeResult]) -> dict[str, int | float]:
 def main() -> None:
     """Train on version-2 train scenarios and measure on held-out val cases."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("configs/ppo4_nooutage.json"))
+    parser.add_argument("--method", choices=("ppo4", "rppo"), default="ppo4")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--steps", type=int, help="override the training-step budget")
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--eval-jobs", type=int, default=1)
@@ -50,10 +52,12 @@ def main() -> None:
         parser.error("--threads and --eval-jobs must be positive")
     torch.set_num_threads(args.threads)
 
-    config = load_ppo_config(args.config)
+    config_path = args.config or Path("configs", f"{args.method}_nooutage.json")
+    loader = load_ppo_config if args.method == "ppo4" else load_recurrent_config
+    config = loader(config_path)
     if args.steps is not None:
         config = replace(config, total_timesteps=args.steps)
-    if config.frame_stack != 4:
+    if args.method == "ppo4" and config.frame_stack != 4:
         parser.error("method ppo4 requires a four-frame stack")
 
     hashes = Path("configs/scenario_hashes.json")
@@ -68,11 +72,14 @@ def main() -> None:
         f"Training on {len(training)} scenarios for {config.total_timesteps} steps",
         file=sys.stderr,
     )
-    result = train(config, training)
+    if args.method == "ppo4":
+        result = train(config, training)
+    else:
+        result = train_recurrent(config, training)
     policy = evaluate(
-        partial(PolicyController, result.agent, k=config.frame_stack),
+        partial(PolicyController, result.agent, k=config.frame_stack, method=args.method),
         validation,
-        method="ppo4",
+        method=args.method,
         train_seed=config.seed,
         n_jobs=args.eval_jobs,
     )
@@ -82,7 +89,7 @@ def main() -> None:
     print(
         json.dumps(
             {
-                "method": "ppo4",
+                "method": args.method,
                 "config": asdict(config),
                 "n_train": len(training),
                 "env_steps": result.env_steps,
@@ -91,7 +98,7 @@ def main() -> None:
                 "training_outcomes": result.episode_outcomes,
                 "first_update": asdict(result.updates[0]),
                 "last_update": asdict(result.updates[-1]),
-                "ppo4": summarize(policy),
+                args.method: summarize(policy),
                 "privileged": summarize(reference),
             },
             indent=2,
