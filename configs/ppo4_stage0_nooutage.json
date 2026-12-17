@@ -1,0 +1,8 @@
+{
+  "curriculum": true,
+  "frame_stack": 4,
+  "num_envs": 16,
+  "num_steps": 128,
+  "ent_coef": 0.03,
+  "total_timesteps": 4999168
+}

@@ -29,8 +29,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Sequence
 from contextlib import closing
-from dataclasses import asdict, dataclass
-from functools import partial
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
 from typing import Generic, TypeVar
@@ -42,6 +41,7 @@ from numpy.typing import NDArray
 from torch import Tensor, nn
 
 from whnav.agents.config import PPOConfig, load_ppo_config
+from whnav.agents.curriculum import Curriculum, CurriculumEnv, CurriculumProgress
 from whnav.agents.frame_stack import FrameStack
 from whnav.agents.networks import ActorCritic
 from whnav.env.scenario import Scenario, make_scenario
@@ -60,6 +60,7 @@ class PPOUpdate:
     value_loss: float
     entropy: float
     approx_kl: float
+    curriculum: CurriculumProgress | None = None
 
 
 UpdateCallback = Callable[[nn.Module, PPOUpdate], None]
@@ -100,9 +101,14 @@ def train(
     """Train PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
     device = torch.device(device)
-    make_env = partial(WarehouseEnv, scenarios)
-    if config.frame_stack > 1:
-        make_env = partial(_stacked_env, scenarios, config.frame_stack)
+    curriculum = Curriculum(scenarios, config.total_timesteps) if config.curriculum else None
+
+    def make_env() -> gym.Env:
+        env: gym.Env = WarehouseEnv(scenarios)
+        if curriculum is not None:
+            env = CurriculumEnv(env, curriculum)
+        return FrameStack(env, config.frame_stack) if config.frame_stack > 1 else env
+
     with closing(
         gym.vector.SyncVectorEnv(
             [make_env] * config.num_envs,
@@ -115,13 +121,8 @@ def train(
                 envs.single_observation_space, envs.single_action_space.n, hidden=config.hidden
             )
         agent.to(device)
-        updates, outcomes = _train(config, envs, agent, device, on_update)
+        updates, outcomes = _train(config, envs, agent, device, on_update, curriculum)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
-
-
-def _stacked_env(scenarios: Sequence[Scenario], frame_stack: int) -> FrameStack:
-    """Build a fresh stack for one vector environment."""
-    return FrameStack(WarehouseEnv(scenarios), frame_stack)
 
 
 def _train(
@@ -130,6 +131,7 @@ def _train(
     agent: ActorCritic,
     device: torch.device,
     on_update: UpdateCallback | None,
+    curriculum: Curriculum | None,
 ) -> tuple[list[PPOUpdate], Counter[str]]:
     """Collect rollout batches and update the shared policy and value network."""
     optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
@@ -188,7 +190,10 @@ def _train(
             values=values.flatten(),
         )
         env_steps = (iteration + 1) * config.batch_size
-        updates.append(_optimize(config, agent, optimizer, batch, shuffle_rng, env_steps))
+        update = _optimize(config, agent, optimizer, batch, shuffle_rng, env_steps)
+        if curriculum is not None:
+            update = replace(update, curriculum=curriculum.progress())
+        updates.append(update)
         if on_update is not None:
             on_update(agent, updates[-1])
     return updates, outcomes
