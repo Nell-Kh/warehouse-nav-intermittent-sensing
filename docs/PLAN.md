@@ -32,7 +32,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 - [x] Week 1, simulator: environment, layouts, scenario splits with committed hashes, replay tests (ENV-1 to ENV-4)
 - [x] Checkpoint Dec 2: PPO core and episode runner merged
-- [ ] Checkpoint Dec 9: the planner's tracker passes its tests
+- [x] Checkpoint Dec 9: the planner's tracker passes its tests
 
 ## Simulator and references
 
@@ -51,6 +51,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
+- [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
 
 ## What the guideline grades, and where we cover it
 
