@@ -1,0 +1,5 @@
+{
+  "success_threshold": 0.8,
+  "bootstrap_seed": 0,
+  "bootstrap_resamples": 10000
+}
