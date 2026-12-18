@@ -52,6 +52,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 - [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
+- [x] EVAL-7 (#38): Motion-predicting planner with time-expanded A* and validation tuning (Mohammed)
 
 ## What the guideline grades, and where we cover it
 
