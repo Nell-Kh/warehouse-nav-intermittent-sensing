@@ -47,7 +47,7 @@ python scripts/evaluate.py --split test --n-jobs 4
 python scripts/make_figures.py --split test
 ```
 
-The evaluator checks the scenario hash and writes one CSV per run in `results/test/`. The locked test split should yield 19 CSVs and 45,600 episode rows. The figure script reads those CSVs and writes the navigation PDFs, PNGs, and tables into `report/figures/`. The evaluator prints the elapsed time. Full evaluation time depends on the checkpoints and the number of CPU workers.
+The evaluator checks the scenario hash and writes one CSV per run in `results/test/`. The locked test split should yield 19 CSVs and 45,600 episode rows. Each learned-policy worker uses one Torch CPU thread, and `--n-jobs` controls the number of concurrent scenario workers. The figure script reads those CSVs and writes the navigation PDFs, PNGs, and tables into `report/figures/`. The evaluator prints the elapsed time. Full evaluation time depends on the checkpoints and the number of CPU workers.
 
 For a validation dry run with the three reference controllers and the motion planner, use a separate output root.
 

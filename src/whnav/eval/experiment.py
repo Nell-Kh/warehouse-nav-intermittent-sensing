@@ -54,7 +54,7 @@ def _load_policy(path: Path, method: str) -> Controller:
     """Load an RL-5 controller in its worker and verify the declared method."""
     from whnav.agents.checkpoints import load_controller
 
-    controller = load_controller(path)
+    controller = load_controller(path, threads=1)
     if controller.name != method or controller.privileged:
         raise ValueError(f"{path} must load a non-privileged {method} controller")
     return controller
