@@ -1,18 +1,20 @@
 """Fixed validation subsets, learning curves and inference checkpoints."""
 
+import csv
 import json
 from collections import Counter
 from collections.abc import Sequence
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from time import perf_counter
 
 from torch import nn
 
 from whnav.agents.checkpoints import load_controller, save_checkpoint
-from whnav.agents.config import PPOConfig
+from whnav.agents.config import PPOConfig, RecurrentPPOConfig
 from whnav.agents.frame_stack import FrameStack
 from whnav.agents.ppo import PPOUpdate
 from whnav.env.scenario import Scenario
@@ -70,6 +72,23 @@ def curve_row(
     )
 
 
+def _write_curve(path: Path, rows: Sequence[dict[str, object]]) -> None:
+    """Atomically publish base curve fields and their optional diagnostics together."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=path.parent, delete=False,
+    ) as stream:
+        temp = Path(stream.name)
+        try:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+            stream.close()
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 class ValidationRecorder:
     """Evaluate a checkpoint at each configured rollout boundary and at the final update."""
 
@@ -98,6 +117,7 @@ class ValidationRecorder:
             self._space = env.observation_space
             self._num_actions = env.action_space.n
         self._rows: list[LearningCurveRow] = []
+        self._extended_rows: list[dict[str, object]] = []
         self._start = perf_counter()
 
     def __call__(self, agent: nn.Module, update: PPOUpdate) -> None:
@@ -115,14 +135,32 @@ class ValidationRecorder:
             space=self._space,
             num_actions=self._num_actions,
         )
-        episodes = evaluate(
-            partial(load_controller, checkpoint, threads=self.settings.torch_threads),
-            self.scenarios,
-            method=self.method,
-            train_seed=self.config.seed,
-            n_jobs=self.settings.n_jobs,
-            checkpoint=checkpoint.name,
-        )
+        extras: dict[str, object] = {}
+        if self.config.curriculum:
+            progress = update.curriculum
+            extras.update(
+                curriculum_stage=progress.stage if progress else None,
+                curriculum_k=progress.k if progress else None,
+            )
+        if self.method == "rppo_aux":
+            from whnav.agents.aux_validation import evaluate_auxiliary
+
+            assert isinstance(self.config, RecurrentPPOConfig)
+            episodes, auc, loss = evaluate_auxiliary(
+                checkpoint, self.scenarios, seed=self.config.seed,
+                threads=self.settings.torch_threads, n_jobs=self.settings.n_jobs,
+                pos_weight=self.config.pos_weight,
+            )
+            extras.update(aux_auc=auc, aux_loss=loss)
+        else:
+            episodes = evaluate(
+                partial(load_controller, checkpoint, threads=self.settings.torch_threads),
+                self.scenarios,
+                method=self.method,
+                train_seed=self.config.seed,
+                n_jobs=self.settings.n_jobs,
+                checkpoint=checkpoint.name,
+            )
         row = curve_row(
             episodes,
             method=self.method,
@@ -130,5 +168,9 @@ class ValidationRecorder:
             step=step,
             elapsed=perf_counter() - self._start,
         )
-        self._rows.append(row)
-        write_rows(self._rows, self.curve)
+        if extras:
+            self._extended_rows.append(asdict(row) | extras)
+            _write_curve(self.curve, self._extended_rows)
+        else:
+            self._rows.append(row)
+            write_rows(self._rows, self.curve)

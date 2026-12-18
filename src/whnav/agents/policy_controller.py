@@ -18,6 +18,7 @@ class PolicyController(Controller):
     """Sample actions while preserving the policy's memory within an episode."""
 
     privileged = False
+    _last_logits: np.ndarray
 
     def __init__(
         self, agent: ActorCritic | RecurrentAgent, k: int = 4, *, method: str = "ppo4"
@@ -85,7 +86,9 @@ class PolicyController(Controller):
         features, self._state = agent.get_states(
             **self._batch(obs), lstm_state=self._state, done=torch.zeros(1, device=self._device)
         )
-        scores = agent.occupancy_logits(features)[0].sigmoid().cpu().numpy()
+        logits = agent.occupancy_logits(features)[0]
+        self._last_logits = logits.cpu().numpy()
+        scores = logits.sigmoid().cpu().numpy()
         row, col = robot_cell(obs)
         height, width = obs["grid"].shape[-2:]
         offsets = np.arange(AUX_SIZE) - AUX_SIZE // 2
@@ -109,3 +112,9 @@ class PolicyController(Controller):
         if self._last_scores is None:
             raise RuntimeError("observe a frame before requesting occupancy scores")
         return self._last_scores.copy()
+
+    def last_occupancy_logits(self) -> np.ndarray:
+        """Return raw logits from the same forward pass that produced the last scores."""
+        if self._last_scores is None:
+            raise RuntimeError("observe a frame before requesting occupancy logits")
+        return self._last_logits.copy()
