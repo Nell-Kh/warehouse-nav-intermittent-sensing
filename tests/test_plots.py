@@ -11,11 +11,11 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-matplotlib.use("Agg")
+from whnav.eval.controller import METHODS
+from whnav.eval.plots import METHOD_COLORS, METHOD_MARKERS, write_navigation_report
+from whnav.eval.results import EpisodeResult, episode_results_path, read_rows, write_rows
 
-from whnav.eval.controller import METHODS  # noqa: E402
-from whnav.eval.plots import METHOD_COLORS, METHOD_MARKERS, write_navigation_report  # noqa: E402
-from whnav.eval.results import EpisodeResult, episode_results_path, read_rows, write_rows  # noqa: E402
+matplotlib.use("Agg")
 
 _FIGURES = (
     "success_heatmaps",
