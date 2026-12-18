@@ -53,6 +53,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
 - [x] EVAL-3 (#34): Navigation outcome rates and success-only steps to goal per run (Mohammed)
 - [x] EVAL-4 (#35): Paired and independent bootstrap comparisons, including shared scenario-base resampling (Mohammed)
+- [x] EVAL-5 (#36): Navigation figures and tables from episode CSVs (`python scripts/make_figures.py`, Mohammed)
 - [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
 - [x] EVAL-7 (#38): Motion-predicting planner with time-expanded A* and validation tuning (Mohammed)
 - [ ] EVAL-8 (#39): Evaluator, completeness checks, reproduction commands and four-controller validation dry run verified. The RL-5 loader, RL-9 checkpoints, final test evaluation and TEAM-5 reproduction remain pending (Mohammed)
