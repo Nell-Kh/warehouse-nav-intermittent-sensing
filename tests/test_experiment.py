@@ -36,6 +36,56 @@ def _manifest(tmp_path: Path, runs: list[tuple[str, int]]) -> tuple[Path, Path]:
     return manifest, checkpoints
 
 
+def test_loads_rl9_selected_checkpoint_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Load the exact manifest and selected file layout produced by RL-9's select command."""
+    selected = tmp_path / "checkpoints" / "selected"
+    selected.mkdir(parents=True)
+    entries = []
+    for method, seed in product(("ppo4", "rppo", "rppo_aux"), range(1, 6)):
+        step = 100_000
+        file_name = f"{method}_seed{seed}_step{step}.pt"
+        content = f"fixture {method} seed {seed}".encode()
+        (selected / file_name).write_bytes(content)
+        entries.append(
+            {
+                "method": method,
+                "seed": seed,
+                "selected_step": step,
+                "val_score": 0.75,
+                "file_name": file_name,
+                "sha256": sha256(content).hexdigest(),
+            }
+        )
+    manifest = tmp_path / "configs" / "checkpoints_manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_text(
+        json.dumps({"score": "mean_return", "checkpoints": entries}), encoding="utf-8"
+    )
+
+    loaded = []
+    adapter = ModuleType("whnav.agents.checkpoints")
+
+    def load_controller(path: Path) -> _PolicyFixture:
+        loaded.append(path)
+        return _PolicyFixture(path.name.split("_seed", 1)[0])
+
+    adapter.load_controller = load_controller
+    monkeypatch.setitem(sys.modules, adapter.__name__, adapter)
+    runs = checkpoint_runs(manifest, selected, require_complete=True)
+
+    assert len(runs) == 15
+    for run, entry in zip(runs, entries, strict=True):
+        assert (run.method, run.seed, run.checkpoint) == (
+            entry["method"],
+            entry["seed"],
+            entry["file_name"],
+        )
+        assert run.factory().name == entry["method"]
+    assert loaded == [selected / entry["file_name"] for entry in entries]
+
+
 @pytest.fixture
 def scenarios() -> list[Scenario]:
     """Give the runner two episodes with the original IDs preserved in CSVs."""

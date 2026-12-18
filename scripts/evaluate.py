@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "val", "test"), default="test")
     parser.add_argument("--scenarios", type=Path, default=Path("scenarios"))
     parser.add_argument("--results", type=Path, default=Path("results"))
-    parser.add_argument("--checkpoints", type=Path, default=Path("checkpoints"))
+    parser.add_argument("--checkpoints", type=Path, default=Path("checkpoints/selected"))
     parser.add_argument("--manifest", type=Path, default=Path("configs/checkpoints_manifest.json"))
     parser.add_argument("--n-jobs", type=int, default=1, help="parallel scenario workers per run")
     parser.add_argument(

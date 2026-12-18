@@ -76,7 +76,7 @@ def checkpoint_runs(
         if not isinstance(entry, dict):
             raise ValueError("each checkpoint entry must be an object")
         method, seed = entry.get("method"), entry.get("seed")
-        filename, digest = entry.get("filename"), entry.get("sha256")
+        filename, digest = entry.get("file_name", entry.get("filename")), entry.get("sha256")
         if method not in _LEARNED_METHODS or type(seed) is not int or seed not in _TRAINING_SEEDS:
             raise ValueError(f"invalid learned run {method!r} with seed {seed!r}")
         if (method, seed) in files:
