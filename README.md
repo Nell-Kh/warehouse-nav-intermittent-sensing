@@ -32,6 +32,19 @@ python scripts/generate_scenarios.py --check
 
 This writes `scenarios/{train,dev,val,test}.jsonl` and fails if a file differs from the hashes in `configs/scenario_hashes.json`. Load a split with `whnav.env.scenarios.load_scenarios("train", hashes="configs/scenario_hashes.json")`.
 
+## Trained models
+
+[Download the 15 selected checkpoints](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/releases/download/models-v1/checkpoints_selected.zip) for PPO4, RPPO and RPPO Aux across five training seeds each.
+
+From the repository root, extract the ZIP and verify the SHA-256 hashes.
+
+```sh
+unzip /path/to/checkpoints_selected.zip
+python scripts/checkpoint_manifest.py verify
+```
+
+The archive contains the weights in `checkpoints/selected/` and the manifest at `configs/checkpoints_manifest.json`.
+
 ## Run the tests
 
 ```
