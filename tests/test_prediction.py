@@ -10,6 +10,7 @@ from whnav.env.scenarios import ScenarioConfig, make_base, make_scenario_from_ba
 from whnav.eval.prediction import (
     LastSeenPredictor,
     RandomPredictor,
+    TrackerPredictor,
     auroc,
     average_precision,
     make_replays,
@@ -17,7 +18,9 @@ from whnav.eval.prediction import (
     prediction_metrics,
     replay_selection,
     score_predictor,
+    static_info,
 )
+from whnav.planners.tracker import BeliefTracker, load_tracker_config
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ScenarioConfig.load(ROOT / "configs" / "scenarios.json")
@@ -143,3 +146,39 @@ def test_a_predictor_must_score_every_target_cell():
 
     with pytest.raises(ValueError, match="no score"):
         score_predictor(Blind, REPLAYS[:1])
+
+
+# --- the planner's tracker ---
+
+TRACKER = load_tracker_config(ROOT / "configs" / "planner_tracker.json")
+
+
+def test_tracker_scores_are_the_planner_belief_around_the_robot():
+    replay = REPLAYS[0]
+    static = static_info(replay.scenario)
+    predictor = TrackerPredictor(static, TRACKER)
+    tracker = BeliefTracker(static.grid, TRACKER, seed=static.episode_seed)
+    for step in replay.trace.steps:
+        predictor.observe(step.observation)
+        tracker.observe(step.observation)
+        scores = predictor.last_occupancy_scores()
+        full = tracker.occupancy_now()
+        r, c = step.robot
+        for i in range(AUX_SIZE):
+            for j in range(AUX_SIZE):
+                rr, cc = r + i - AUX_SIZE // 2, c + j - AUX_SIZE // 2
+                if 0 <= rr < full.shape[0] and 0 <= cc < full.shape[1]:
+                    assert scores[i, j] == full[rr, cc]
+                else:
+                    assert np.isnan(scores[i, j])
+
+
+def test_tracker_beats_last_seen_memory():
+    def make(static):
+        return TrackerPredictor(static, TRACKER)
+
+    tracker = prediction_metrics(score_predictor(make, REPLAYS))
+    memory = prediction_metrics(score_predictor(LastSeenPredictor, REPLAYS))
+    for group in ("all", "sensor_off", "outside_window"):
+        assert tracker[group]["auroc"] > memory[group]["auroc"] + 0.15
+        assert tracker[group]["ap"] > memory[group]["ap"]
