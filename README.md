@@ -32,6 +32,19 @@ python scripts/generate_scenarios.py --check
 
 This writes `scenarios/{train,dev,val,test}.jsonl` and fails if a file differs from the hashes in `configs/scenario_hashes.json`. Load a split with `whnav.env.scenarios.load_scenarios("train", hashes="configs/scenario_hashes.json")`.
 
+## Trained models
+
+[Download the 15 selected checkpoints](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/releases/download/models-v1/checkpoints_selected.zip) for PPO4, RPPO and RPPO Aux across five training seeds each.
+
+From the repository root, extract the ZIP and verify the SHA-256 hashes.
+
+```sh
+unzip /path/to/checkpoints_selected.zip
+python scripts/checkpoint_manifest.py verify
+```
+
+The archive contains the weights in `checkpoints/selected/` and the manifest at `configs/checkpoints_manifest.json`.
+
 ## Reproduce the results
 
 Generate the locked scenarios and check their SHA-256 hashes.
@@ -40,7 +53,7 @@ Generate the locked scenarios and check their SHA-256 hashes.
 python scripts/generate_scenarios.py --check
 ```
 
-Download the 15 validation-selected checkpoints from the team's shared drive into `checkpoints/selected/`. Use the matching `configs/checkpoints_manifest.json` produced by RL-9's `scripts/checkpoint_manifest.py select`. Its `checkpoints` list has one entry for each combination of `ppo4`, `rppo`, and `rppo_aux` with training seeds 1–5. Each entry uses `method`, `seed`, `selected_step`, `val_score`, `file_name` (such as `ppo4_seed1_step100000.pt`), and `sha256`. The top-level `score` identifies the validation metric used for selection. Evaluation checks the hashes in `checkpoints/selected/` before running the RL-5 checkpoint loader.
+Set up the 15 validation-selected checkpoints as described in [Trained models](#trained-models). The manifest's `checkpoints` list has one entry for each combination of `ppo4`, `rppo`, and `rppo_aux` with training seeds 1–5. Each entry uses `method`, `seed`, `selected_step`, `val_score`, `file_name` (such as `ppo4_seed1_step100000.pt`), and `sha256`. The top-level `score` identifies the validation metric used for selection. Evaluation checks the hashes in `checkpoints/selected/` before running the RL-5 checkpoint loader.
 
 ```sh
 python scripts/evaluate.py --split test --n-jobs 4

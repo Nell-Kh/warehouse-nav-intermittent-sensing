@@ -69,6 +69,7 @@ For the report, show individual seed values beside the intervals. Percentile int
 - [x] RL-8 (#28): Equal-budget Optuna studies and best validation configurations (Zahi)
 - [x] RL-9 (#29): Fifteen seeded experiments and selected checkpoint hashes (Zahi)
 - [x] RL-10 (#30): Validation data efficiency across all five seeds (Zahi)
+- [x] RL-11 (#31): Learned-method methodology with measured tuning and training values (Zahi)
 
 ## What the guideline grades, and where we cover it
 
