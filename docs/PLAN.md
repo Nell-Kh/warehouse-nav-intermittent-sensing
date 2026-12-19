@@ -68,6 +68,7 @@ For the report, show individual seed values beside the intervals. Percentile int
 - [x] RL-7 (#27): Recurrent auxiliary occupancy prediction and pairing checks (Zahi)
 - [x] RL-8 (#28): Equal-budget Optuna studies and best validation configurations (Zahi)
 - [x] RL-9 (#29): Fifteen seeded experiments and selected checkpoint hashes (Zahi)
+- [x] RL-10 (#30): Validation data efficiency across all five seeds (Zahi)
 
 ## What the guideline grades, and where we cover it
 
