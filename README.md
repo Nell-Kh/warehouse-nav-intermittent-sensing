@@ -45,6 +45,33 @@ python scripts/checkpoint_manifest.py verify
 
 The archive contains the weights in `checkpoints/selected/` and the manifest at `configs/checkpoints_manifest.json`.
 
+## Reproduce the results
+
+Generate the locked scenarios and check their SHA-256 hashes.
+
+```sh
+python scripts/generate_scenarios.py --check
+```
+
+Set up the 15 validation-selected checkpoints as described in [Trained models](#trained-models). The manifest's `checkpoints` list has one entry for each combination of `ppo4`, `rppo`, and `rppo_aux` with training seeds 1–5. Each entry uses `method`, `seed`, `selected_step`, `val_score`, `file_name` (such as `ppo4_seed1_step100000.pt`), and `sha256`. The top-level `score` identifies the validation metric used for selection. Evaluation checks the hashes in `checkpoints/selected/` before running the RL-5 checkpoint loader.
+
+```sh
+python scripts/evaluate.py --split test --n-jobs 4
+python scripts/make_figures.py --split test
+```
+
+The evaluator checks the scenario hash and writes one CSV per run in `results/test/`. The locked test split should yield 19 CSVs and 45,600 episode rows. The figure script reads those CSVs and writes the navigation PDFs, PNGs, and tables into `report/figures/`. The evaluator prints the elapsed time. Full evaluation time depends on the checkpoints and the number of CPU workers.
+
+For a validation dry run with the three reference controllers and the motion planner, use a separate output root.
+
+```sh
+python scripts/generate_scenarios.py --splits val --check
+python scripts/evaluate.py --split val --references-only --n-jobs 4 --results results/dry-run
+python scripts/make_figures.py --split val --results results/dry-run --out results/dry-run/figures
+```
+
+The four-controller validation evaluation took about 2 seconds with four workers in our dry run. The scenario check and figure exports take a few more seconds. It produced 1,920 rows, including 426 planner successes out of 480 scenarios. To include early learned checkpoints in a validation dry run, supply their manifest with `--manifest` in place of `--references-only` and use a separate `--results` root.
+
 ## Run the tests
 
 ```
