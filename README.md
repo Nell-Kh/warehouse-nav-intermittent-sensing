@@ -39,11 +39,11 @@ This writes `scenarios/{train,dev,val,test}.jsonl` and fails if a file differs f
 From the repository root, extract the ZIP and verify the SHA-256 hashes.
 
 ```sh
-unzip /path/to/checkpoints_selected.zip
+unzip -n /path/to/checkpoints_selected.zip
 python scripts/checkpoint_manifest.py verify
 ```
 
-The archive contains the weights in `checkpoints/selected/` and the manifest at `configs/checkpoints_manifest.json`.
+The archive contains the weights in `checkpoints/selected/` and a copy of `configs/checkpoints_manifest.json`. The `-n` option preserves the manifest from Git so the verification checks the weights against the repository's hashes.
 
 To regenerate the data-efficiency figure, tables and report, [download `results_learned.zip`](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/releases/download/models-v1/results_learned.zip), unzip it at the repository root, and run `python scripts/learning_curves.py --report report/results_data_efficiency.md`.
 
@@ -55,14 +55,29 @@ Generate the locked scenarios and check their SHA-256 hashes.
 python scripts/generate_scenarios.py --check
 ```
 
-Set up the 15 validation-selected checkpoints as described in [Trained models](#trained-models). The manifest's `checkpoints` list has one entry for each combination of `ppo4`, `rppo`, and `rppo_aux` with training seeds 1–5. Each entry uses `method`, `seed`, `selected_step`, `val_score`, `file_name` (such as `ppo4_seed1_step100000.pt`), and `sha256`. The top-level `score` identifies the validation metric used for selection. Evaluation checks the hashes in `checkpoints/selected/` before running the RL-5 checkpoint loader.
+Set up and verify the 15 validation-selected checkpoints as described in [Trained models](#trained-models). The evaluator checks each `file_name` in `checkpoints/selected/` against its SHA-256 hash and requires seeds 1–5 for each of `ppo4`, `rppo` and `rppo_aux`. It ignores the validation-only fields `score` and `val_score`.
 
 ```sh
 python scripts/evaluate.py --split test --n-jobs 4
 python scripts/make_figures.py --split test
 ```
 
-The evaluator checks the scenario hash and writes one CSV per run in `results/test/`. The locked test split should yield 19 CSVs and 45,600 episode rows. Each learned-policy worker uses one Torch CPU thread, and `--n-jobs` controls the number of concurrent scenario workers. The figure script reads those CSVs and writes the navigation PDFs, PNGs, and tables into `report/figures/`. The evaluator prints the elapsed time. Full evaluation time depends on the checkpoints and the number of CPU workers.
+The evaluator checks the scenario hash and writes 19 CSVs with 45,600 episode rows in `results/test/`. Each learned-policy worker uses one Torch CPU thread. With four workers, evaluation took about 3 minutes 36 seconds on our CPU and the seven figures (PDF and PNG) and four summary tables took another 7 seconds. Times vary by machine.
+
+To check one [reported test result](report/results_navigation.md) directly from the newly generated episodes, run the following command. It should print `2087/2400 (86.96%)` for the motion planner.
+
+```sh
+python - <<'PY'
+import csv
+
+with open("results/test/planner_seed-1.csv", newline="") as stream:
+    rows = list(csv.DictReader(stream))
+wins = sum(row["outcome"] == "success" for row in rows)
+print(f"{wins}/{len(rows)} ({wins / len(rows):.2%})")
+PY
+```
+
+The complete outcome table is in [navigation_overall.csv](report/figures/navigation_overall.csv). Run the check above for TEAM-5 on a fresh clone, using the newly generated files in `results/test/`.
 
 For a validation dry run with the three reference controllers and the motion planner, use a separate output root.
 
