@@ -48,3 +48,9 @@ def test_frames_cover_the_longer_episode_then_hold(tmp_path):
         image.seek(i)
         total_ms += image.info["duration"]
     assert total_ms == len(frames) * 1000 // demo.FPS
+
+
+def test_methods_register_without_the_checkpoints(tmp_path):
+    demo.add_methods(tmp_path / "missing.json", tmp_path, seed=1)
+    assert "planner" in demo.CONTROLLERS
+    assert not set(demo.LEARNED) & set(demo.CONTROLLERS)
