@@ -46,11 +46,10 @@ class Encoder(nn.Module):
 class ActorCritic(nn.Module):
     """Categorical policy and scalar value function sharing one encoder."""
 
-    def __init__(self, observation_space: spaces.Dict, num_actions: int) -> None:
+    def __init__(self, observation_space: spaces.Dict, num_actions: int, hidden: int = 256) -> None:
         super().__init__()
         grid_shape = observation_space["grid"].shape
         (n_scalars,) = observation_space["scalars"].shape
-        hidden = 256
         self.encoder = Encoder(grid_shape, n_scalars, hidden)
         self.actor = layer_init(nn.Linear(hidden, num_actions), std=0.01)
         self.critic = layer_init(nn.Linear(hidden, 1), std=1.0)

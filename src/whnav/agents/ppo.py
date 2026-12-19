@@ -27,12 +27,12 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import closing
-from dataclasses import asdict, dataclass
-from functools import partial
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
+from typing import Generic, TypeVar
 
 import gymnasium as gym
 import numpy as np
@@ -41,10 +41,14 @@ from numpy.typing import NDArray
 from torch import Tensor, nn
 
 from whnav.agents.config import PPOConfig, load_ppo_config
+from whnav.agents.curriculum import Curriculum, CurriculumEnv, CurriculumProgress
+from whnav.agents.frame_stack import FrameStack
 from whnav.agents.networks import ActorCritic
 from whnav.env.scenario import Scenario, make_scenario
 from whnav.env.warehouse_env import WarehouseEnv
 from whnav.env.workers import Heading, WorkerState
+
+_Agent = TypeVar("_Agent", bound=nn.Module)
 
 
 @dataclass(frozen=True)
@@ -56,13 +60,17 @@ class PPOUpdate:
     value_loss: float
     entropy: float
     approx_kl: float
+    curriculum: CurriculumProgress | None = None
+
+
+UpdateCallback = Callable[[nn.Module, PPOUpdate], None]
 
 
 @dataclass(frozen=True)
-class TrainingResult:
+class TrainingResult(Generic[_Agent]):
     """Trained policy, update metrics and training episode outcome counts."""
 
-    agent: ActorCritic
+    agent: _Agent
     updates: tuple[PPOUpdate, ...]
     episode_outcomes: dict[str, int]
     wall_clock_s: float
@@ -84,27 +92,46 @@ class _Batch:
 
 
 def train(
-    config: PPOConfig, scenarios: Sequence[Scenario], *, device: str | torch.device = "cpu"
-) -> TrainingResult:
+    config: PPOConfig,
+    scenarios: Sequence[Scenario],
+    *,
+    device: str | torch.device = "cpu",
+    on_update: UpdateCallback | None = None,
+) -> TrainingResult[ActorCritic]:
     """Train PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
     device = torch.device(device)
+    curriculum = Curriculum(scenarios, config.total_timesteps) if config.curriculum else None
+
+    def make_env() -> gym.Env:
+        env: gym.Env = WarehouseEnv(scenarios)
+        if curriculum is not None:
+            env = CurriculumEnv(env, curriculum)
+        return FrameStack(env, config.frame_stack) if config.frame_stack > 1 else env
+
     with closing(
         gym.vector.SyncVectorEnv(
-            [partial(WarehouseEnv, scenarios) for _ in range(config.num_envs)],
+            [make_env] * config.num_envs,
             autoreset_mode=gym.vector.AutoresetMode.SAME_STEP,
         )
     ) as envs:
         with torch.random.fork_rng():
             torch.manual_seed(config.seed)
-            agent = ActorCritic(envs.single_observation_space, envs.single_action_space.n)
+            agent = ActorCritic(
+                envs.single_observation_space, envs.single_action_space.n, hidden=config.hidden
+            )
         agent.to(device)
-        updates, outcomes = _train(config, envs, agent, device)
+        updates, outcomes = _train(config, envs, agent, device, on_update, curriculum)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
 
 
 def _train(
-    config: PPOConfig, envs: gym.vector.SyncVectorEnv, agent: ActorCritic, device: torch.device
+    config: PPOConfig,
+    envs: gym.vector.SyncVectorEnv,
+    agent: ActorCritic,
+    device: torch.device,
+    on_update: UpdateCallback | None,
+    curriculum: Curriculum | None,
 ) -> tuple[list[PPOUpdate], Counter[str]]:
     """Collect rollout batches and update the shared policy and value network."""
     optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
@@ -163,7 +190,12 @@ def _train(
             values=values.flatten(),
         )
         env_steps = (iteration + 1) * config.batch_size
-        updates.append(_optimize(config, agent, optimizer, batch, shuffle_rng, env_steps))
+        update = _optimize(config, agent, optimizer, batch, shuffle_rng, env_steps)
+        if curriculum is not None:
+            update = replace(update, curriculum=curriculum.progress())
+        updates.append(update)
+        if on_update is not None:
+            on_update(agent, updates[-1])
     return updates, outcomes
 
 
@@ -202,6 +234,43 @@ def _gae(
     return advantages
 
 
+def _ppo_loss(
+    config: PPOConfig,
+    logprob: Tensor,
+    entropy: Tensor,
+    value: Tensor,
+    *,
+    old_logprob: Tensor,
+    old_value: Tensor,
+    advantages: Tensor,
+    returns: Tensor,
+) -> tuple[Tensor, Tensor]:
+    """Compute the shared PPO objective and detached policy, value, entropy and KL metrics."""
+    logratio = logprob - old_logprob
+    ratio = logratio.exp()
+    with torch.no_grad():
+        approx_kl = ((ratio - 1) - logratio).mean()
+
+    if config.norm_adv:
+        advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
+    policy_loss = torch.maximum(
+        -advantages * ratio,
+        -advantages * ratio.clamp(1 - config.clip_coef, 1 + config.clip_coef),
+    ).mean()
+
+    value_error = (value - returns).square()
+    if config.clip_vloss:
+        clipped_value = old_value + (value - old_value).clamp(-config.clip_coef, config.clip_coef)
+        value_error = torch.maximum(value_error, (clipped_value - returns).square())
+    value_loss = 0.5 * value_error.mean()
+    mean_entropy = entropy.mean()
+    loss = policy_loss - config.ent_coef * mean_entropy + config.vf_coef * value_loss
+    metrics = torch.stack(
+        (policy_loss.detach(), value_loss.detach(), mean_entropy.detach(), approx_kl)
+    )
+    return loss, metrics
+
+
 def _optimize(
     config: PPOConfig,
     agent: ActorCritic,
@@ -222,42 +291,24 @@ def _optimize(
             _, logprob, entropy, value = agent.get_action_and_value(
                 batch.obs["grid"][mb], batch.obs["scalars"][mb], batch.actions[mb]
             )
-            logratio = logprob - batch.logprobs[mb]
-            ratio = logratio.exp()
-            with torch.no_grad():
-                approx_kl = ((ratio - 1) - logratio).mean()
-
-            advantages = batch.advantages[mb]
-            if config.norm_adv:
-                advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
-            policy_loss = torch.maximum(
-                -advantages * ratio,
-                -advantages * ratio.clamp(1 - config.clip_coef, 1 + config.clip_coef),
-            ).mean()
-
-            returns = batch.returns[mb]
-            value_error = (value - returns).square()
-            if config.clip_vloss:
-                old_value = batch.values[mb]
-                clipped_value = old_value + (value - old_value).clamp(
-                    -config.clip_coef, config.clip_coef
-                )
-                value_error = torch.maximum(value_error, (clipped_value - returns).square())
-            value_loss = 0.5 * value_error.mean()
-            mean_entropy = entropy.mean()
-            loss = policy_loss - config.ent_coef * mean_entropy + config.vf_coef * value_loss
+            loss, diagnostics = _ppo_loss(
+                config,
+                logprob,
+                entropy,
+                value,
+                old_logprob=batch.logprobs[mb],
+                old_value=batch.values[mb],
+                advantages=batch.advantages[mb],
+                returns=batch.returns[mb],
+            )
 
             optimizer.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(agent.parameters(), config.max_grad_norm)
             optimizer.step()
-            metrics.append(
-                torch.stack(
-                    (policy_loss.detach(), value_loss.detach(), mean_entropy.detach(), approx_kl)
-                )
-            )
+            metrics.append(diagnostics)
 
-        if config.target_kl is not None and approx_kl.item() > config.target_kl:
+        if config.target_kl is not None and diagnostics[-1].item() > config.target_kl:
             break
 
     policy_loss, value_loss, entropy, approx_kl = torch.stack(metrics).mean(dim=0).tolist()
@@ -265,7 +316,7 @@ def _optimize(
 
 
 def make_demo_scenarios() -> list[Scenario]:
-    """Build 20 same-sized smoke-training cases pending the scenario generator."""
+    """Build 20 same-sized cases for smoke training."""
     layout = (
         "###########",
         "#.........#",
@@ -276,9 +327,9 @@ def make_demo_scenarios() -> list[Scenario]:
         "###########",
     )
     conditions = (("none", 0, 0.0),) * 2 + (
-        ("scattered", 1, 0.3),
-        ("consecutive", 2, 0.3),
-        ("consecutive", 4, 0.3),
+        ("scattered", 1, 0.4),
+        ("consecutive", 2, 0.4),
+        ("consecutive", 4, 0.4),
     ) * 6
     rule_adherence = (0.5, 0.7, 0.9, 1.0)
     return [

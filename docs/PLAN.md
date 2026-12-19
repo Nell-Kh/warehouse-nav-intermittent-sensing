@@ -32,7 +32,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 - [x] Week 1, simulator: environment, layouts, scenario splits with committed hashes, replay tests (ENV-1 to ENV-4)
 - [x] Checkpoint Dec 2: PPO core and episode runner merged
-- [ ] Checkpoint Dec 9: the planner's tracker passes its tests
+- [x] Checkpoint Dec 9: the planner's tracker passes its tests
 
 - [x] RL-3 (#23): CPU timing and the single-machine training budget (Zahi)
 
@@ -53,6 +53,25 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 - [x] EVAL-1 (#32): Controller interface, episode runner and replay recording (Mohammed)
 - [x] EVAL-2 (#33): Results CSV schemas, validation and file I/O (Mohammed)
+- [x] EVAL-3 (#34): Navigation outcome rates and success-only steps to goal per run (Mohammed)
+- [x] EVAL-4 (#35): Paired and independent bootstrap comparisons, including shared scenario-base resampling (Mohammed)
+- [x] EVAL-5 (#36): Navigation figures and tables from episode CSVs (`python scripts/make_figures.py`, Mohammed)
+- [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
+- [x] EVAL-7 (#38): Motion-predicting planner with time-expanded A* and validation tuning (Mohammed)
+- [ ] EVAL-8 (#39): Evaluator, completeness checks, reproduction commands and four-controller validation dry run verified. The RL-5 loader, RL-9 checkpoints, final test evaluation and TEAM-5 reproduction remain pending (Mohammed)
+
+For the report, show individual seed values beside the intervals. Percentile intervals from only five training seeds can be too narrow (EVAL-4, SPEC §6.3).
+
+## Learned methods
+
+- [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
+- [x] RL-4 (#24): Recurrent PPO and seeded no-outage comparison (Zahi)
+- [x] RL-5 (#25): Policy state, validation learning curves and checkpoints (Zahi)
+- [x] RL-7 (#27): Recurrent auxiliary occupancy prediction and pairing checks (Zahi)
+- [x] RL-8 (#28): Equal-budget Optuna studies and best validation configurations (Zahi)
+- [x] RL-9 (#29): Fifteen seeded experiments and selected checkpoint hashes (Zahi)
+- [x] RL-10 (#30): Validation data efficiency across all five seeds (Zahi)
+- [x] RL-11 (#31): Learned-method methodology with measured tuning and training values (Zahi)
 
 ## What the guideline grades, and where we cover it
 

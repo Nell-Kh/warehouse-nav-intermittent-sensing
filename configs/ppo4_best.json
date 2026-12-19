@@ -1,0 +1,22 @@
+{
+  "seed": 1,
+  "total_timesteps": 5998592,
+  "learning_rate": 0.0009817971525023798,
+  "num_envs": 16,
+  "num_steps": 128,
+  "anneal_lr": true,
+  "gamma": 0.99,
+  "gae_lambda": 0.9643018289871533,
+  "num_minibatches": 4,
+  "update_epochs": 4,
+  "norm_adv": true,
+  "clip_coef": 0.18881939936776876,
+  "clip_vloss": true,
+  "ent_coef": 0.004232033854181472,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "target_kl": null,
+  "frame_stack": 4,
+  "hidden": 128,
+  "curriculum": true
+}
