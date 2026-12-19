@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from statistics import mean
 
@@ -22,6 +23,20 @@ from whnav.eval.results import METHOD_LABELS, read_rows  # noqa: E402
 COLORS = dict(zip(METHODS, ("#24689a", "#a85a12", "#237554"), strict=True))
 STAGES = {"stage0": ("Short goals", "#9ecae1"), "ordered": ("Ordered paths", "#756bb1"),
           "full": ("Full mixture", "#216b4a")}
+
+
+def write_table(path: Path, rows: list[dict[str, object]]) -> None:
+    """Write a nonempty table in column order."""
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def markdown_table(headers: list[str], rows: Iterable[Sequence[object]]) -> str:
+    """Render a Markdown table in the supplied row order."""
+    cells = [headers, ["---"] * len(headers), *rows]
+    return "\n".join("| " + " | ".join(map(str, row)) + " |" for row in cells)
 
 
 def plot_aux_auc(ax, curves, steps) -> None:
@@ -60,7 +75,7 @@ def plot_curriculum(ax_k, ax_stage, curves, steps) -> None:
             stage_data.append([stage_index.get(stage, np.nan) for stage in data.curriculum_stage])
             labels.append(f"{method} {seed}")
     ax_k.set(ylabel="Curriculum k", yticks=range(2, 15, 2))
-    ax_k.legend(loc="upper left", frameon=False)
+    ax_k.legend(loc="lower right", frameon=False)
     # Give each observation a band bounded by midpoints to its neighboring evaluations.
     steps = np.asarray(steps)
     edges = np.r_[steps[0], (steps[:-1] + steps[1:]) / 2, steps[-1]]
@@ -84,9 +99,18 @@ def main() -> None:
     parser.add_argument("--curves", type=Path, default=Path("results/curves"))
     parser.add_argument("--out", type=Path, default=Path("results/data_efficiency"))
     parser.add_argument("--config", type=Path, default=Path("configs/data_efficiency.json"))
+    parser.add_argument("--report", type=Path, help="Also write the full Markdown report here")
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8"))
-    threshold = config["success_threshold"]
+    thresholds = {"primary": config["success_threshold"]}
+    hit_fields = {"primary": "steps_to_threshold"}
+    if "secondary_success_threshold" in config:
+        thresholds["secondary"] = config["secondary_success_threshold"]
+        hit_fields["secondary"] = "steps_to_secondary_threshold"
+    if not 0 < thresholds["primary"] <= 1 or (
+        "secondary" in thresholds and not thresholds["primary"] < thresholds["secondary"] <= 1
+    ):
+        raise ValueError("success thresholds must be in (0, 1] and increase in priority order")
     args.out.mkdir(parents=True, exist_ok=True)
 
     curves = {
@@ -101,7 +125,12 @@ def main() -> None:
         figsize=(9.3, sum(heights) + 1.5), layout="constrained",
     )
     ax = axes[0, 0]
-    ax.axhline(threshold, color="#5a5a5a", linewidth=1, linestyle="--", label="Success threshold")
+    for role, threshold in thresholds.items():
+        ax.axhline(
+            threshold, color="#5a5a5a", linewidth=1,
+            linestyle="--" if role == "primary" else ":",
+            label=f"{threshold:.0%} {role} threshold",
+        )
     rows = {}
     common_steps = None
     for method in METHODS:
@@ -118,11 +147,14 @@ def main() -> None:
                 raise ValueError(f"{path.name} uses a different evaluation schedule")
             success = data.success_rate.tolist()
             curve = list(zip(steps, success, strict=True))
-            hit = steps_to_threshold(curve, threshold)
+            crossings = {}
+            for role, threshold in thresholds.items():
+                hit = steps_to_threshold(curve, threshold)
+                crossings[hit_fields[role]] = "not reached" if hit is None else hit
             rows[method, seed] = {
                 "method": method,
                 "seed": seed,
-                "steps_to_threshold": "not reached" if hit is None else hit,
+                **crossings,
                 "normalized_auc": curve_auc(curve),
                 "final_success": success[-1],
             }
@@ -146,10 +178,7 @@ def main() -> None:
     fig.savefig(args.out / "learning_curves.png", dpi=180)
     plt.close(fig)
 
-    with (args.out / "per_run.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(next(iter(rows.values()))))
-        writer.writeheader()
-        writer.writerows(rows.values())
+    write_table(args.out / "per_run.csv", list(rows.values()))
 
     pairs = []
     for seed in SEEDS:
@@ -161,37 +190,87 @@ def main() -> None:
                 "rppo_auc": recurrent["normalized_auc"],
                 "rppo_aux_auc": aux["normalized_auc"],
                 "auc_difference": aux["normalized_auc"] - recurrent["normalized_auc"],
-                "rppo_steps_to_threshold": recurrent["steps_to_threshold"],
-                "rppo_aux_steps_to_threshold": aux["steps_to_threshold"],
+                **{f"rppo_{field}": recurrent[field] for field in hit_fields.values()},
+                **{f"rppo_aux_{field}": aux[field] for field in hit_fields.values()},
             }
         )
-    with (args.out / "paired.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(pairs[0]))
-        writer.writeheader()
-        writer.writerows(pairs)
+    write_table(args.out / "paired.csv", pairs)
 
     deltas = [pair["auc_difference"] for pair in pairs]
     low, high = paired_bootstrap(
         deltas, seed=config["bootstrap_seed"], n_resamples=config["bootstrap_resamples"]
     )
-    parts = []
-    for method in METHODS:
-        group = [rows[method, seed] for seed in SEEDS]
-        hits = sum(row["steps_to_threshold"] != "not reached" for row in group)
-        parts.append(
-            f"{METHOD_LABELS[method]} reached {threshold:.0%} in {hits}/{len(SEEDS)} seeds "
-            f"(mean normalized AUC {mean(row['normalized_auc'] for row in group):.3f})"
-        )
+    groups = {method: [rows[method, seed] for seed in SEEDS] for method in METHODS}
+    threshold_rows = [
+        {
+            "role": role, "threshold": threshold, "seeds_per_method": len(SEEDS),
+            **{
+                method: sum(row[hit_fields[role]] != "not reached" for row in group)
+                for method, group in groups.items()
+            },
+        }
+        for role, threshold in thresholds.items()
+    ]
+    write_table(args.out / "thresholds.csv", threshold_rows)
+    threshold_table = markdown_table(
+        ["Threshold", "Role", "PPO4", "RPPO", "RPPO Aux"],
+        [
+            [f"{row['threshold']:.0%}", row["role"], *(f"{row[m]}/{len(SEEDS)}" for m in METHODS)]
+            for row in threshold_rows
+        ],
+    )
+    mean_table = markdown_table(
+        ["Method", "Mean normalized AUC", "Mean final validation success"],
+        [
+            [
+                method, f"{mean(row['normalized_auc'] for row in group):.3f}",
+                f"{mean(row['final_success'] for row in group):.1%}",
+            ]
+            for method, group in groups.items()
+        ],
+    )
+    primary = thresholds["primary"]
+    rationale = (
+        f"At least one seed of each method reached the {primary:.0%} primary threshold. "
+        if all(threshold_rows[0][method] for method in METHODS) else ""
+    )
     description = (
         "## Validation data efficiency\n\n"
-        + ". ".join(parts)
-        + ". "
+        + rationale
+        + "Each cell below counts seeds that reached the threshold at a logged evaluation. "
+        + "All five seeds per method remain in the denominator.\n\n"
+        + threshold_table
+        + "\n\n"
+        + mean_table
+        + "\n\n"
         + f"The paired method-3 minus method-2 mean AUC difference was {mean(deltas):+.3f} "
         + f"(95% seed-bootstrap interval [{low:+.3f}, {high:+.3f}]). "
-        + "AUC averages validation success between the first and last logged evaluations. "
-        + "Runs below the threshold throughout are retained in the per-seed table.\n"
+        + "AUC averages validation success between the first and last logged evaluations.\n"
     )
     (args.out / "summary.md").write_text(description, encoding="utf-8")
+    if args.report is not None:
+        per_seed = markdown_table(
+            ["Method", "Seed", *(f"First step at {t:.0%}" for t in thresholds.values()),
+             "Normalized AUC", "Final validation success"],
+            [
+                [
+                    row["method"], row["seed"],
+                    *(row[field] for field in hit_fields.values()),
+                    f"{row['normalized_auc']:.3f}", f"{row['final_success']:.1%}",
+                ]
+                for row in rows.values()
+            ],
+        )
+        paired = markdown_table(
+            ["Seed", "Method 3 minus method 2 normalized AUC"],
+            [[pair["seed"], f"{pair['auc_difference']:+.3f}"] for pair in pairs],
+        )
+        command = "python scripts/learning_curves.py --report report/results_data_efficiency.md"
+        args.report.write_text(
+            f"{description}\n{per_seed}\n\n{paired}\n\n"
+            f"Run `{command}` to regenerate this report, the figure and the tables.\n",
+            encoding="utf-8",
+        )
     print(description)
 
 

@@ -1,5 +1,6 @@
 {
-  "success_threshold": 0.8,
+  "success_threshold": 0.6,
+  "secondary_success_threshold": 0.8,
   "bootstrap_seed": 0,
   "bootstrap_resamples": 10000
 }

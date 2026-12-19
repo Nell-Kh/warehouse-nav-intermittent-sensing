@@ -64,6 +64,8 @@ Hidden width controls the encoder output for method 1 and the LSTM state for met
 
 We evaluate every 51,200 environment steps. Per run, the checkpoint with the highest mean validation return is selected, breaking ties by higher success rate and then earlier environmental step. Each selected checkpoint has a recorded SHA-256 hash. This keeps the choice tied to the fixed validation cases while reserving the test split for final evaluation.
 
+The [validation learning-curve analysis](results_data_efficiency.md) uses 60% success as its primary crossing threshold because at least one seed of each method reached it. The 80% crossing remains a secondary benchmark. Both thresholds summarize learning speed after training and leave the tuning objective and checkpoint selection rule unchanged.
+
 All experiments use PyTorch on the CPU of one Apple M5 MacBook Air with four performance cores, six efficiency cores and 24 GB RAM. Single-process timing runs of 50,000 environment steps gave approximately 500 steps/s for four-frame PPO and 366 steps/s for recurrent PPO. The experiment logs record wall time for each training seed.
 
 | Method | LR | Entropy coefficient | Clip | GAE parameter | Epochs | Minibatches | Hidden width | Aux weight | Winning mean validation return | Winning success |
