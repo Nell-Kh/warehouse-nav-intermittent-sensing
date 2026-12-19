@@ -10,6 +10,7 @@ import torch
 from whnav.agents.frame_stack import FrameStack
 from whnav.agents.networks import ActorCritic
 from whnav.agents.policy_controller import PolicyController
+from whnav.agents.recurrent_ppo import RecurrentAgent
 from whnav.env.grid import Action
 from whnav.env.scenario import Scenario, make_scenario
 from whnav.env.warehouse_env import WarehouseEnv
@@ -82,3 +83,23 @@ def test_direct_calls_without_an_episode_seed_use_a_counter(
             controller.reset(static)
             controller.act(obs)
             assert sample.call_args.kwargs["generator"].initial_seed() == seed
+
+
+def test_recurrent_controller_carries_then_clears_state(scenario: Scenario) -> None:
+    static = StaticInfo(
+        scenario.grid, scenario.start, scenario.goal, scenario.horizon, episode_seed=11
+    )
+    with closing(WarehouseEnv([scenario])) as env:
+        model = RecurrentAgent(env.observation_space, env.action_space.n)
+        observation, _ = env.reset(seed=11)
+    controller = PolicyController(model, method="rppo")
+    with patch.object(model, "get_action_and_value", wraps=model.get_action_and_value) as sample:
+        controller.reset(static)
+        first_action = controller.act(observation)
+        controller.act(observation)
+        controller.reset(static)
+        repeated_action = controller.act(observation)
+    initial, carried, reset = [call.kwargs["lstm_state"] for call in sample.call_args_list]
+    assert all(torch.count_nonzero(state) == 0 for state in (*initial, *reset))
+    assert all(torch.count_nonzero(state) > 0 for state in carried)
+    assert first_action == repeated_action

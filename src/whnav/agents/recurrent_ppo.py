@@ -19,7 +19,15 @@ from torch.distributions import Categorical
 
 from whnav.agents.config import RecurrentPPOConfig
 from whnav.agents.networks import Encoder, layer_init
-from whnav.agents.ppo import PPOUpdate, TrainingResult, _Batch, _gae, _obs_tensors, _ppo_loss
+from whnav.agents.ppo import (
+    PPOUpdate,
+    TrainingResult,
+    UpdateCallback,
+    _Batch,
+    _gae,
+    _obs_tensors,
+    _ppo_loss,
+)
 from whnav.env.scenario import Scenario
 from whnav.env.warehouse_env import WarehouseEnv
 
@@ -94,7 +102,11 @@ class RecurrentAgent(nn.Module):
 
 
 def train(
-    config: RecurrentPPOConfig, scenarios: Sequence[Scenario], *, device: str | torch.device = "cpu"
+    config: RecurrentPPOConfig,
+    scenarios: Sequence[Scenario],
+    *,
+    device: str | torch.device = "cpu",
+    on_update: UpdateCallback | None = None,
 ) -> TrainingResult[RecurrentAgent]:
     """Train recurrent PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
@@ -109,7 +121,7 @@ def train(
             torch.manual_seed(config.seed)
             agent = RecurrentAgent(envs.single_observation_space, envs.single_action_space.n)
         agent.to(device)
-        updates, outcomes = _train(config, envs, agent, device)
+        updates, outcomes = _train(config, envs, agent, device, on_update)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
 
 
@@ -118,6 +130,7 @@ def _train(
     envs: gym.vector.SyncVectorEnv,
     agent: RecurrentAgent,
     device: torch.device,
+    on_update: UpdateCallback | None,
 ) -> tuple[list[PPOUpdate], Counter[str]]:
     """Collect time-major rollouts with the recurrent state carried between updates."""
     optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
@@ -190,6 +203,8 @@ def _train(
                 env_steps,
             )
         )
+        if on_update is not None:
+            on_update(agent, updates[-1])
     return updates, outcomes
 
 
