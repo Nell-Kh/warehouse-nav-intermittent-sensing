@@ -17,7 +17,7 @@ from whnav.eval.results import read_rows
 from whnav.eval.runner import evaluate
 
 
-@pytest.mark.parametrize("method", ["ppo4", "rppo"])
+@pytest.mark.parametrize("method", ["ppo4", "rppo", "rppo_aux"])
 def test_reload_reproduces_logged_validation(method: str, tmp_path: Path) -> None:
     previous_threads = torch.get_num_threads()
     torch.set_num_threads(1)
@@ -28,7 +28,7 @@ def test_reload_reproduces_logged_validation(method: str, tmp_path: Path) -> Non
     if method == "ppo4":
         config = PPOConfig(**counts, frame_stack=4)
     else:
-        config = RecurrentPPOConfig(**counts)
+        config = RecurrentPPOConfig(**counts, method=method, lam=0.5 if method == "rppo_aux" else 0)
     recorder = ValidationRecorder(
         config,
         method,

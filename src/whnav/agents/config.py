@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -72,13 +73,21 @@ class RecurrentPPOConfig(PPOConfig):
     """PPO settings for minibatches of whole environment sequences."""
 
     method: str = "rppo"
+    lam: float = 0.0
+    pos_weight: float = 1.0
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if self.num_envs % self.num_minibatches:
             raise ValueError("num_envs must be divisible by num_minibatches for recurrent PPO")
-        if self.method != "rppo":
-            raise ValueError("method must be 'rppo' for recurrent PPO")
+        if self.method not in ("rppo", "rppo_aux"):
+            raise ValueError("method must be 'rppo' or 'rppo_aux' for recurrent PPO")
+        if self.frame_stack != 1:
+            raise ValueError("recurrent PPO takes a single frame")
+        if not isfinite(self.lam) or self.lam < 0 or (self.method == "rppo" and self.lam):
+            raise ValueError("lam must be nonnegative and is only used with rppo_aux")
+        if not isfinite(self.pos_weight) or self.pos_weight <= 0:
+            raise ValueError("pos_weight must be finite and positive")
 
     @property
     def envs_per_batch(self) -> int:

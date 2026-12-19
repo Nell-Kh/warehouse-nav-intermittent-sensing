@@ -65,6 +65,7 @@ For the report, show individual seed values beside the intervals. Percentile int
 - [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
 - [x] RL-4 (#24): Recurrent PPO and seeded no-outage comparison (Zahi)
 - [x] RL-5 (#25): Policy state, validation learning curves and checkpoints (Zahi)
+- [x] RL-7 (#27): Recurrent auxiliary occupancy prediction and pairing checks (Zahi)
 
 ## What the guideline grades, and where we cover it
 

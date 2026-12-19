@@ -1,6 +1,8 @@
 """Portable CPU inference checkpoints for learned warehouse policies."""
 
+from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -11,7 +13,8 @@ from torch import nn
 from whnav.agents.config import PPOConfig, RecurrentPPOConfig
 from whnav.agents.networks import ActorCritic
 from whnav.agents.policy_controller import PolicyController
-from whnav.agents.recurrent_ppo import RecurrentAgent
+from whnav.agents.recurrent_ppo import build_recurrent_agent
+from whnav.eval.controller import OccupancyPredictor, StaticInfo
 
 CHECKPOINT_VERSION = 1
 
@@ -64,11 +67,25 @@ def load_controller(path: str | Path, *, threads: int | None = None) -> PolicyCo
         if method == "ppo4":
             config = PPOConfig(**payload["config"])
             agent = ActorCritic(space, payload["num_actions"])
-        elif method == "rppo":
+        elif method in ("rppo", "rppo_aux"):
             config = RecurrentPPOConfig(**payload["config"])
-            agent = RecurrentAgent(space, payload["num_actions"])
+            agent = build_recurrent_agent(config, space, payload["num_actions"])
         else:
             raise ValueError(f"unknown learned method {method!r}")
     agent.load_state_dict(payload["weights"])
     agent.eval()
     return PolicyController(agent, k=config.frame_stack, method=method)
+
+
+def _load_predictor(path: Path, static: StaticInfo) -> OccupancyPredictor:
+    """Load and reset an independent auxiliary predictor for one replay."""
+    controller = load_controller(path, threads=1)
+    if controller.name != "rppo_aux":
+        raise ValueError("prediction replays require a method 3 checkpoint")
+    controller.reset(static)
+    return controller
+
+
+def occupancy_predictor_factory(path: str | Path) -> Callable[[StaticInfo], OccupancyPredictor]:
+    """Bind a method 3 checkpoint for the prediction-quality replay registry."""
+    return partial(_load_predictor, Path(path))
