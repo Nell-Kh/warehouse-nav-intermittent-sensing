@@ -448,7 +448,8 @@ def _save_figure(fig: Figure, directory: Path, stem: str) -> tuple[Path, Path]:
     """Export vector PDF and 300-dpi PNG, then release the figure."""
     pdf, png = directory / f"{stem}.pdf", directory / f"{stem}.png"
     try:
-        fig.savefig(pdf)
+        # Keep the report PDF unchanged when reproducing the same figure later.
+        fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
     finally:
         plt.close(fig)

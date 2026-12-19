@@ -58,7 +58,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] EVAL-5 (#36): Navigation figures and tables from episode CSVs (`python scripts/make_figures.py`, Mohammed)
 - [x] EVAL-6 (#37): Belief tracker for anonymous workers (Mohammed)
 - [x] EVAL-7 (#38): Motion-predicting planner with time-expanded A* and validation tuning (Mohammed)
-- [ ] EVAL-8 (#39): Evaluator, completeness checks, reproduction commands and four-controller validation dry run verified. The RL-5 loader, RL-9 checkpoints, final test evaluation and TEAM-5 reproduction remain pending (Mohammed)
+- [ ] EVAL-8 (#39): [Final test results and figures](../report/results_navigation.md) verified for all 19 runs and 45,600 episodes using the 15 `models-v1` checkpoints. A teammate's fresh-clone reproduction under TEAM-5 (#9) remains pending (Mohammed)
 
 For the report, show individual seed values beside the intervals. Percentile intervals from only five training seeds can be too narrow (EVAL-4, SPEC §6.3).
 

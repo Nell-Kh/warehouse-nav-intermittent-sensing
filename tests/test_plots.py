@@ -102,6 +102,7 @@ def test_cli_generates_vector_pdf_300_dpi_png_and_tables(episode_csv: Path, tmp_
     for stem in _FIGURES:
         pdf = (report / f"{stem}.pdf").read_bytes()
         assert pdf.startswith(b"%PDF") and b"/Subtype /Image" not in pdf
+        assert b"/CreationDate" not in pdf
         with Image.open(report / f"{stem}.png") as png:
             assert png.info["dpi"] == pytest.approx((300, 300), abs=0.05)
 
