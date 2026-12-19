@@ -46,7 +46,7 @@ At distance 14, the sampler begins drawing original training scenarios, with the
 
 ## Tuning and final training
 
-Each method has a seeded Optuna TPE study with 16 planned trials and 999,424 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
+Each method has a seeded Optuna TPE study with 16 trials and 999,424 environment steps per trial, using training seed 100. Each trial runs its full budget. The objective is mean validation return at the end of training, with the success rate recorded alongside it. Every trial uses the same 288 validation scenarios, drawn from 12 bases crossed with all four adherence values and the six sensing conditions. [Akiba et al. (2019)](https://arxiv.org/abs/1907.10902)
 
 | Hyperparameter | Search space |
 | --- | --- |
@@ -60,8 +60,20 @@ Each method has a seeded Optuna TPE study with 16 planned trials and 999,424 env
 | Occupancy loss weight, method 3 | Log-uniform from 0.05 to 2.0 |
 | Discount factor | Fixed at 0.99 |
 
-Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 5,998,592 planned environment steps per method and seed. The trainers use 16 parallel environments and 128 transitions per rollout. After the curriculum, each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
+Hidden width controls the encoder output for method 1 and the LSTM state for methods 2 and 3. The final protocol uses seeds 1 through 5 at 5,998,592 environment steps per method and seed. The trainers use 16 parallel environments and 128 transitions per rollout. After the curriculum, each run samples the complete 20,000-scenario v2 training mixture, with scattered outages, consecutive outages of 2, 4, 8 or 11 steps, and a 10% no-outage sampling share. The expected missing fraction in outage conditions is 0.4. Tuned settings are held fixed across the five runs of each method.
 
 We evaluate every 51,200 environment steps. Per run, the checkpoint with the highest mean validation return is selected, breaking ties by higher success rate and then earlier environmental step. Each selected checkpoint has a recorded SHA-256 hash. This keeps the choice tied to the fixed validation cases while reserving the test split for final evaluation.
 
-All experiments use PyTorch on the CPU of one Apple M5 MacBook Air with four performance cores, six efficiency cores and 24 GB RAM. Single-process timing runs of 50,000 environment steps gave approximately 500 steps/s for four-frame PPO and 366 steps/s for recurrent PPO. The experiment logs record wall time for each training seed. Winning trial settings and final training times will be added once the runs finish.
+All experiments use PyTorch on the CPU of one Apple M5 MacBook Air with four performance cores, six efficiency cores and 24 GB RAM. Single-process timing runs of 50,000 environment steps gave approximately 500 steps/s for four-frame PPO and 366 steps/s for recurrent PPO. The experiment logs record wall time for each training seed.
+
+| Method | LR | Entropy coefficient | Clip | GAE parameter | Epochs | Minibatches | Hidden width | Aux weight | Winning mean validation return | Winning success |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ppo4 | 0.0009818 | 0.004232 | 0.18882 | 0.9643 | 4 | 4 | 128 | — | -0.1521 | 51.0% |
+| rppo | 0.00091535 | 0.0039338 | 0.19454 | 0.92565 | 4 | 4 | 128 | — | -0.2237 | 44.8% |
+| rppo_aux | 0.00022874 | 0.012888 | 0.26921 | 0.96105 | 4 | 4 | 256 | 0.094455 | -0.5126 | 24.7% |
+
+| Method | Final-run wall time per seed | Mean |
+| --- | ---: | ---: |
+| ppo4 | 236.5–309.7 min | 286.7 min |
+| rppo | 232.7–302.7 min | 279.8 min |
+| rppo_aux | 243.2–316.6 min | 290.7 min |
