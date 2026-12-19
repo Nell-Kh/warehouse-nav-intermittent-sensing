@@ -60,6 +60,10 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 
 For the report, show individual seed values beside the intervals. Percentile intervals from only five training seeds can be too narrow (EVAL-4, SPEC §6.3).
 
+## Learned methods
+
+- [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
+
 ## What the guideline grades, and where we cover it
 
 | Guideline item | Where |

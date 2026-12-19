@@ -1,0 +1,4 @@
+{
+  "total_timesteps": 300000,
+  "frame_stack": 4
+}
