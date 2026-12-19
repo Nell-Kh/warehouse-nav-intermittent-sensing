@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from contextlib import closing
-from functools import partial
+from dataclasses import replace
 from time import perf_counter
 
 import gymnasium as gym
@@ -20,6 +20,7 @@ from torch.nn import functional as F
 
 from whnav.agents.aux_target import AUX_SIZE, AuxTargetWrapper
 from whnav.agents.config import RecurrentPPOConfig
+from whnav.agents.curriculum import Curriculum, CurriculumEnv
 from whnav.agents.networks import Encoder, layer_init
 from whnav.agents.ppo import (
     PPOUpdate,
@@ -39,11 +40,13 @@ LSTMState = tuple[Tensor, Tensor]
 class RecurrentAgent(nn.Module):
     """Shared warehouse encoder, LSTM, and categorical actor and critic heads."""
 
-    def __init__(self, observation_space: gym.spaces.Dict, num_actions: int) -> None:
+    def __init__(
+        self, observation_space: gym.spaces.Dict, num_actions: int, hidden_size: int = 128
+    ) -> None:
         super().__init__()
         grid_shape = observation_space["grid"].shape
         (n_scalars,) = observation_space["scalars"].shape
-        encoder_size, hidden_size = 256, 128
+        encoder_size = 256
         self.encoder = Encoder(grid_shape, n_scalars, encoder_size)
         self.lstm = nn.LSTM(encoder_size, hidden_size)
         nn.init.orthogonal_(self.lstm.weight_ih_l0)
@@ -127,17 +130,12 @@ def build_recurrent_agent(
     """Initialize paired shared weights and draw auxiliary weights independently."""
     with torch.random.fork_rng():
         torch.manual_seed(config.seed)
-        agent = RecurrentAgent(space, num_actions)
+        agent = RecurrentAgent(space, num_actions, hidden_size=config.hidden)
         if config.method == "rppo_aux":
             with torch.random.fork_rng():
                 torch.manual_seed((config.seed + 1_000_003) % 2**64)
                 agent.aux_head = nn.Linear(agent.lstm.hidden_size, AUX_SIZE * AUX_SIZE)
     return agent
-
-
-def _aux_env(scenarios: Sequence[Scenario]) -> AuxTargetWrapper:
-    """Label each observation at the step it is returned."""
-    return AuxTargetWrapper(WarehouseEnv(scenarios))
 
 
 def train(
@@ -150,7 +148,14 @@ def train(
     """Train recurrent PPO on a pool of same-sized WarehouseEnv scenarios."""
     start = perf_counter()
     device = torch.device(device)
-    make_env = partial(_aux_env if config.method == "rppo_aux" else WarehouseEnv, scenarios)
+    curriculum = Curriculum(scenarios, config.total_timesteps) if config.curriculum else None
+
+    def make_env() -> gym.Env:
+        env: gym.Env = WarehouseEnv(scenarios)
+        if curriculum is not None:
+            env = CurriculumEnv(env, curriculum)
+        return AuxTargetWrapper(env) if config.method == "rppo_aux" else env
+
     with closing(
         gym.vector.SyncVectorEnv(
             [make_env] * config.num_envs,
@@ -160,7 +165,7 @@ def train(
         agent = build_recurrent_agent(
             config, envs.single_observation_space, envs.single_action_space.n
         ).to(device)
-        updates, outcomes = _train(config, envs, agent, device, on_update)
+        updates, outcomes = _train(config, envs, agent, device, on_update, curriculum)
     return TrainingResult(agent, tuple(updates), dict(outcomes), perf_counter() - start)
 
 
@@ -170,6 +175,7 @@ def _train(
     agent: RecurrentAgent,
     device: torch.device,
     on_update: UpdateCallback | None,
+    curriculum: Curriculum | None,
 ) -> tuple[list[PPOUpdate], Counter[str]]:
     """Collect time-major rollouts with the recurrent state carried between updates."""
     optimizer = torch.optim.Adam(agent.parameters(), lr=config.learning_rate, eps=1e-5)
@@ -242,19 +248,20 @@ def _train(
         )
         env_steps = (iteration + 1) * config.batch_size
         flat_targets = None if targets is None else (labels.flatten(0, 1), masks.flatten(0, 1))
-        updates.append(
-            _optimize(
-                config,
-                agent,
-                optimizer,
-                batch,
-                dones.flatten(),
-                initial_lstm_state,
-                shuffle_rng,
-                env_steps,
-                flat_targets,
-            )
+        update = _optimize(
+            config,
+            agent,
+            optimizer,
+            batch,
+            dones.flatten(),
+            initial_lstm_state,
+            shuffle_rng,
+            env_steps,
+            flat_targets,
         )
+        if curriculum is not None:
+            update = replace(update, curriculum=curriculum.progress())
+        updates.append(update)
         if on_update is not None:
             on_update(agent, updates[-1])
     return updates, outcomes

@@ -31,16 +31,21 @@ class PPOConfig:
     max_grad_norm: float = 0.5
     target_kl: float | None = None
     frame_stack: int = 1
+    hidden: int = 256
+    curriculum: bool = False
 
     def __post_init__(self) -> None:
         counts = (
             "total_timesteps", "num_envs", "num_steps", "num_minibatches", "update_epochs",
             "frame_stack",
+            "hidden",
         )
         for name in counts:
             value = getattr(self, name)
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if type(self.curriculum) is not bool:
+            raise ValueError("curriculum must be a boolean")
         if type(self.seed) is not int or not 0 <= self.seed < 2**64:
             raise ValueError("seed must be an integer in [0, 2**64)")
         if self.gamma != 0.99:
@@ -72,6 +77,7 @@ class PPOConfig:
 class RecurrentPPOConfig(PPOConfig):
     """PPO settings for minibatches of whole environment sequences."""
 
+    hidden: int = 128
     method: str = "rppo"
     lam: float = 0.0
     pos_weight: float = 1.0
