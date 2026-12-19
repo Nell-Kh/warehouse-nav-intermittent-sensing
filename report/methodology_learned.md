@@ -74,6 +74,8 @@ All experiments use PyTorch on the CPU of one Apple M5 MacBook Air with four per
 | rppo | 0.00091535 | 0.0039338 | 0.19454 | 0.92565 | 4 | 4 | 128 | — | -0.2237 | 44.8% |
 | rppo_aux | 0.00022874 | 0.012888 | 0.26921 | 0.96105 | 4 | 4 | 256 | 0.094455 | -0.5126 | 24.7% |
 
+At 999,424 environment steps, the winning method 3 configuration achieved 24.7% validation success, compared with 51.0% for PPO4 and 44.8% for RPPO. In the first 12 trials per method, nine method 3 trials were still at curriculum distance $k=2$ when the full training mixture began, compared with four RPPO trials, suggesting that the short tuning budget favors methods that learn quickly early on. The tuning budget may therefore have contributed to method 3's lower final performance, and these runs cannot isolate the effect of the auxiliary loss.
+
 | Method | Final-run wall time per seed | Mean |
 | --- | ---: | ---: |
 | ppo4 | 236.5–309.7 min | 286.7 min |

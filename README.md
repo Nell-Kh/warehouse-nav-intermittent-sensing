@@ -45,6 +45,8 @@ python scripts/checkpoint_manifest.py verify
 
 The archive contains the weights in `checkpoints/selected/` and the manifest at `configs/checkpoints_manifest.json`.
 
+To regenerate the data-efficiency figure, tables and report, [download `results_learned.zip`](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/releases/download/models-v1/results_learned.zip), unzip it at the repository root, and run `python scripts/learning_curves.py --report report/results_data_efficiency.md`.
+
 ## Reproduce the results
 
 Generate the locked scenarios and check their SHA-256 hashes.
