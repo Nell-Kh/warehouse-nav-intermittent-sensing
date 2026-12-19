@@ -34,6 +34,8 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] Checkpoint Dec 2: PPO core and episode runner merged
 - [x] Checkpoint Dec 9: the planner's tracker passes its tests
 
+- [x] RL-3 (#23): CPU timing and the single-machine training budget (Zahi)
+
 ## Simulator and references
 
 - [x] ENV-1 (#10): Episode environment, Scenario and WarehouseEnv (Nell)
