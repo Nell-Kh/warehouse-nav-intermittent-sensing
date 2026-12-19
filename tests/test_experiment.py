@@ -67,7 +67,8 @@ def test_loads_rl9_selected_checkpoint_manifest(
     loaded = []
     adapter = ModuleType("whnav.agents.checkpoints")
 
-    def load_controller(path: Path) -> _PolicyFixture:
+    def load_controller(path: Path, *, threads: int) -> _PolicyFixture:
+        assert threads == 1
         loaded.append(path)
         return _PolicyFixture(path.name.split("_seed", 1)[0])
 
@@ -109,7 +110,7 @@ def test_full_roster_writes_nineteen_complete_run_csvs(
     methods = ("ppo4", "rppo", "rppo_aux")
     manifest, checkpoints = _manifest(tmp_path, list(product(methods, range(1, 6))))
     adapter = ModuleType("whnav.agents.checkpoints")
-    adapter.load_controller = lambda path: _PolicyFixture(path.parent.name)
+    adapter.load_controller = lambda path, *, threads: _PolicyFixture(path.parent.name)
     monkeypatch.setitem(sys.modules, adapter.__name__, adapter)
     learned = checkpoint_runs(manifest, checkpoints, require_complete=True)
     assert len(learned) == 15
