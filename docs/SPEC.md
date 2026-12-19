@@ -179,6 +179,11 @@ All methods get exactly the inputs in §2.6.
   - Tune and select checkpoints on validation only.
   - Use the same number of trials and the same environment steps per trial for every method.
   - Set a hard tuning budget after the training-time measurement (RL-3).
+- **Curriculum (decided 2026-12-19):** all three learned methods use the same curriculum, built only from the train split.
+  - Stage 0 keeps a no-outage training scenario (layout, start, workers, `p`, worker seed) but moves the goal to a free cell exactly `k` steps away; the deadline stays `2k`.
+  - `k` starts at 2 and rises by 2 once the policy succeeds in 60% of its last 200 episodes at the current `k`. If `k` stalls for 500,000 environment steps, the threshold drops to 40%, once.
+  - At `k = 14` (the minimum real start–goal distance, §10) training switches to real training scenarios, shortest paths first, and the full training mixture is used from 40% of the budget on, whatever `k` was reached.
+  - Reason: without it no method learned. In a 2M-step no-outage pilot, policies trained on the full task reached at most 1 of 80 validation goals, because random exploration almost never reaches a goal 14 or more steps away.
 - The policy network gets only the observation in §2.6, not the previous action (decided 2026-11-25).
 - At evaluation, learned methods sample their action from the policy, with a generator seeded per scenario so every run is reproducible (decided 2026-11-25). Sampling, not argmax: without full memory, a deterministic policy can get stuck in loops.
 - Log wall-clock time for every run.
@@ -283,13 +288,13 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Duration grid `d` | {2, 4, 8, 11}, plus scattered (`d = 1`) | 2026-12-06 | Spread over the feasible range 2–11 by spacing (§9); not chosen from any method's results |
 | Rule adherence grid `p` | {0.5, 0.7, 0.9, 1.0} | 2026-12-06 | Kept: at 4 workers `p` moves the references' success by at most 4 points, at higher densities clearly more (§9) |
 | Discount `γ` | 0.99 | 2026-12-04 | One value for all learned methods, not tuned (§2.9); already enforced by the PPO configuration |
-| Learning-curve eval interval / success threshold | | | |
+| Learning-curve eval interval / success threshold | 51,200 environment steps / 60% (80% also reported) | 2026-12-19 | 51,200 steps is 25 rollouts of 16 × 128, about 117 points per run. The threshold was set after the runs: only 3 of 15 runs ever reached 80%, so steps-to-threshold would be undefined for most runs at 80%; at 60% methods 1 and 2 reach it on 5/5 seeds and method 3 on 2/5 (RL-10). Tuning and checkpoint selection do not use it |
 | Planner prediction horizon / risk weight | 3 steps / 4.0 | 2026-12-17 | Best success (426/480) over horizons {3, 5, 8} and risk weights {0.5, 1, 2, 4} on the locked validation split (`python scripts/tune_motion_planner.py`) |
 | Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-06 | Refitted on the regenerated 20,000 training scenarios (1.6 million decision-point moves; `python -m whnav.planners.fit_p`); unchanged from the provisional fit |
-| Auxiliary loss weight `λ` | | | |
-| `pos_weight` | | | |
-| Training steps per run | | | |
-| Optuna trials / steps per trial | | | |
+| Auxiliary loss weight `λ` | 0.0945 | 2026-12-19 | Best of the 16 method-3 Optuna trials, searched on a log scale over 0.05–2 (RL-8) |
+| `pos_weight` | 37.9 | 2026-12-17 | Negative-to-positive ratio of masked auxiliary target cells over freeze-heuristic replays of 1,000 training scenarios (`python scripts/compute_pos_weight.py`) |
+| Training steps per run | 5,998,592 (2,929 updates of 16 × 128) | 2026-12-17 | Fits 15 runs on one laptop CPU before the presentation, from the RL-3 timing (about 500 steps/s for method 1 and 366 for method 2 per process; method 3 was not timed separately, it only adds a linear head); final runs took 233–317 minutes each |
+| Optuna trials / steps per trial | 16 / 999,424 per method | 2026-12-17 | The same budget for methods 1–3 (§5); objective is mean validation return on 288 validation cases (12 bases × 4 `p` × 6 sensing conditions) |
 | Scenarios per heatmap cell (test) | 100 test bases, each under every cell (crossed design); 20 val and 30 dev bases; 20,000 training scenarios | 2026-12-06 | Provisional sizes kept; generator version 2, hashes in `configs/scenario_hashes.json` |
 
 Until 2026-12-06 development used provisional values: 6 workers, `f = 0.3`, `d ∈ {2, 4, 6, 8}`, the rest as locked above. Results computed on generator version 1 scenarios are not comparable with the final ones and must be rerun; scenario IDs repeat across versions, so keep the two versions' results apart.
@@ -333,3 +338,5 @@ Until 2026-12-06 development used provisional values: 6 workers, `f = 0.3`, `d �
 | 2026-12-05 | §3 how `p̂` is fitted; §10 `p̂` row added | Fit implemented (ENV-9) |
 | 2026-12-06 | §9 pilot result, density rule amended (4 workers instead of the 2 the ENV-7 rule selects); §10 grid, workers, distance, `f`, `d`, `p`, scenario counts locked, `p̂` refitted | Calibration pilot (ENV-7); scenarios regenerated as generator version 2 |
 | 2026-12-17 | §10 planner prediction horizon and risk weight set | EVAL-7 validation grid search selected 3 steps and a weight of 4.0 |
+| 2026-12-19 | §5 training curriculum described | Without it no learned method reached distant goals; the same curriculum is used for methods 1–3 (RL-2, RL-4, RL-7) |
+| 2026-12-19 | §10 eval interval, success threshold, `λ`, `pos_weight`, training steps and Optuna budget set | Tuning and the 15 final runs finished (RL-3, RL-8, RL-9, RL-10); the 60% threshold was chosen after the runs, and 80% is still reported |
