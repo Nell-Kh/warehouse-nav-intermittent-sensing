@@ -1,0 +1,6 @@
+{
+  "n_workers": 4,
+  "p_hat": 0.758,
+  "n_particles": 300,
+  "mismatch_probability": 0.001
+}
