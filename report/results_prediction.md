@@ -31,7 +31,7 @@ About 2.5% of hidden cells hold a worker, so a predictor that ranks at random sc
 
 The planner's tracker ranks hidden cells far better than method 3's auxiliary head: AP 0.339 against 0.052, AUROC 0.796 against 0.688. Method 3 is consistent across seeds and clearly above chance, so the head learned some structure, but beyond the first few percent of recall its precision stays below about 0.15. The tracker knows the worker count, the turn rule and `p̂`; method 3 has to learn all of this from a weak, sparse signal (`λ = 0.0945`). Last-seen memory is at chance: workers move every step, so the cell where one was last seen is almost always empty by now.
 
-Both predictors score higher when the sensor is off than on the cells just outside the window.
+Both predictors have higher AUROC when the sensor is off than on the cells just outside the window.
 
 These replays are inputs method 3 did not generate itself, so there is some distribution shift (SPEC §6.2). As a secondary check, each predictor was also scored on its own method's trajectories on the same 300 scenarios: the tracker on the motion planner's episodes, and each method-3 seed on its own episodes.
 

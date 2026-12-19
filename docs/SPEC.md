@@ -293,7 +293,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 | Planner's assumed rule adherence `p̂` | 0.758 | 2026-12-06 | Refitted on the regenerated 20,000 training scenarios (1.6 million decision-point moves; `python -m whnav.planners.fit_p`); unchanged from the provisional fit |
 | Auxiliary loss weight `λ` | 0.0945 | 2026-12-19 | Best of the 16 method-3 Optuna trials, searched on a log scale over 0.05–2 (RL-8) |
 | `pos_weight` | 37.9 | 2026-12-17 | Negative-to-positive ratio of masked auxiliary target cells over freeze-heuristic replays of 1,000 training scenarios (`python scripts/compute_pos_weight.py`) |
-| Training steps per run | 5,998,592 (2,929 updates of 16 × 128) | 2026-12-17 | Fits 15 runs on one laptop CPU before the presentation, from the RL-3 timing (about 500 steps/s for method 1 and 366 for methods 2 and 3 per process); final runs took 233–317 minutes each |
+| Training steps per run | 5,998,592 (2,929 updates of 16 × 128) | 2026-12-17 | Fits 15 runs on one laptop CPU before the presentation, from the RL-3 timing (about 500 steps/s for method 1 and 366 for method 2 per process; method 3 was not timed separately, it only adds a linear head); final runs took 233–317 minutes each |
 | Optuna trials / steps per trial | 16 / 999,424 per method | 2026-12-17 | The same budget for methods 1–3 (§5); objective is mean validation return on 288 validation cases (12 bases × 4 `p` × 6 sensing conditions) |
 | Scenarios per heatmap cell (test) | 100 test bases, each under every cell (crossed design); 20 val and 30 dev bases; 20,000 training scenarios | 2026-12-06 | Provisional sizes kept; generator version 2, hashes in `configs/scenario_hashes.json` |
 
