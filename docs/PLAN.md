@@ -46,7 +46,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
 - [x] ENV-8 (#17): Rendering, the report's environment figures and the demo video, method 1 vs method 3 on a long-outage test scenario (`python scripts/make_demo_video.py`, Nell)
 - [x] ENV-10 (#19): Prediction quality of the planner's tracker and the five method-3 checkpoints on test replays, plus each on its own trajectories (`python scripts/prediction_quality.py`, `report/results_prediction.md`, Nell)
-- [ ] ENV-11 (#20): Report sections drafted (overview, problem formulation, environment, pilot appendix); final by Dec 22 (Nell)
+- [x] ENV-11 (#20): Report sections: overview and main findings, problem formulation, environment, calibration-pilot appendix (`report/overview_problem_environment.md`, Nell)
 
 ## Planner and evaluation
 
