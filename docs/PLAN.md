@@ -34,8 +34,6 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] Checkpoint Dec 2: PPO core and episode runner merged
 - [x] Checkpoint Dec 9: the planner's tracker passes its tests
 
-- [x] RL-3 (#23): CPU timing and the single-machine training budget (Zahi)
-
 ## Simulator and references
 
 - [x] ENV-1 (#10): Episode environment, Scenario and WarehouseEnv (Nell)
@@ -46,8 +44,9 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 - [x] ENV-6 (#15): Freeze heuristic (Nell)
 - [x] ENV-7 (#16): Calibration pilot, SPEC §10 locked (Nell)
 - [x] ENV-9 (#18): Fit `p̂` on the training mix (Nell)
-- [ ] ENV-8 (#17): Rendering, the report's environment figures and the demo-video script done; the final video (method 1 vs method 3) follows the training runs (Nell)
-- [ ] ENV-10 (#19): Replays, AP/AUROC and the scoring pipeline done; the numbers wait for the planner and method 3 (Nell)
+- [x] ENV-8 (#17): Rendering, the report's environment figures and the demo video, method 1 vs method 3 on a long-outage test scenario (`python scripts/make_demo_video.py`, Nell)
+- [x] ENV-10 (#19): Prediction quality of the planner's tracker and the five method-3 checkpoints on test replays, plus each on its own trajectories (`python scripts/prediction_quality.py`, `report/results_prediction.md`, Nell)
+- [ ] ENV-11 (#20): Report sections drafted (overview, problem formulation, environment, pilot appendix); final by Dec 22 (Nell)
 
 ## Planner and evaluation
 
@@ -65,6 +64,7 @@ For the report, show individual seed values beside the intervals. Percentile int
 ## Learned methods
 
 - [x] RL-2 (#22): Four-frame PPO training and seeded evaluation (Zahi)
+- [x] RL-3 (#23): CPU timing and the single-machine training budget (Zahi)
 - [x] RL-4 (#24): Recurrent PPO and seeded no-outage comparison (Zahi)
 - [x] RL-5 (#25): Policy state, validation learning curves and checkpoints (Zahi)
 - [x] RL-7 (#27): Recurrent auxiliary occupancy prediction and pairing checks (Zahi)

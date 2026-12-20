@@ -23,9 +23,10 @@ from whnav.agents.aux_target import AUX_SIZE, aux_target
 from whnav.env.observation import Channel, Scalar
 from whnav.env.scenario import Scenario
 from whnav.env.warehouse_env import WarehouseEnv
-from whnav.eval.controller import OccupancyPredictor, StaticInfo
+from whnav.eval.controller import Controller, OccupancyPredictor, StaticInfo
 from whnav.eval.runner import EpisodeTrace, run_episode
 from whnav.planners.references import FreezeHeuristic
+from whnav.planners.tracker import BeliefTracker, TrackerConfig
 
 GROUPS = ("all", "sensor_off", "outside_window")
 
@@ -104,11 +105,24 @@ class Replay:
     trace: EpisodeTrace
 
 
-def make_replays(scenarios: Sequence[Scenario]) -> list[Replay]:
-    """The freeze-heuristic robot on each scenario: one neutral, deterministic trajectory."""
+def make_replays(
+    scenarios: Sequence[Scenario],
+    make_controller: Callable[[], Controller] = FreezeHeuristic,
+    *,
+    method: str = "freeze",
+    train_seed: int = -1,
+) -> list[Replay]:
+    """One recorded trajectory per scenario. By default the freeze-heuristic robot, a
+    neutral deterministic trajectory (the primary comparison); pass a method's own
+    controller for the secondary comparison on its own trajectories (SPEC §6.2)."""
     env = WarehouseEnv(list(scenarios))
     return [
-        Replay(sc, run_episode(env, FreezeHeuristic(), sc, method="freeze", record=True)[1])
+        Replay(
+            sc,
+            run_episode(
+                env, make_controller(), sc, method=method, train_seed=train_seed, record=True
+            )[1],
+        )
         for sc in scenarios
     ]
 
@@ -187,6 +201,24 @@ def prediction_metrics(data: PredictionData) -> dict[str, dict[str, float]]:
 # --- reference predictors ---
 
 
+def _crop(full: np.ndarray, robot: tuple[int, int]) -> np.ndarray:
+    """The 9x9 window of a full-map array centred on the robot, NaN off the map."""
+    radius = AUX_SIZE // 2
+    height, width = full.shape
+    out = np.full((AUX_SIZE, AUX_SIZE), np.nan)
+    for i in range(AUX_SIZE):
+        for j in range(AUX_SIZE):
+            r, c = robot[0] + i - radius, robot[1] + j - radius
+            if 0 <= r < height and 0 <= c < width:
+                out[i, j] = full[r, c]
+    return out
+
+
+def _robot_cell(obs: dict[str, np.ndarray]) -> tuple[int, int]:
+    r, c = np.argwhere(obs["grid"][Channel.ROBOT] > 0.5)[0]
+    return int(r), int(c)
+
+
 class LastSeenPredictor:
     """The memory last-seen A* plans with, as scores: a cell where a worker was last
     seen scores 1 / (1 + steps since it was seen); every other cell scores 0.
@@ -195,7 +227,6 @@ class LastSeenPredictor:
     """
 
     def __init__(self, static: StaticInfo) -> None:
-        self._grid = static.grid
         self._age = np.full((static.grid.height, static.grid.width), np.inf)
         self._robot = static.start
 
@@ -204,18 +235,29 @@ class LastSeenPredictor:
         if obs["scalars"][Scalar.VALID] > 0.5:
             self._age[obs["grid"][Channel.SEEN_WORKER] > 0.5] = 0
             self._age[obs["grid"][Channel.SEEN_EMPTY] > 0.5] = np.inf
-        r, c = np.argwhere(obs["grid"][Channel.ROBOT] > 0.5)[0]
-        self._robot = (int(r), int(c))
+        self._robot = _robot_cell(obs)
 
     def last_occupancy_scores(self) -> np.ndarray:
-        radius = AUX_SIZE // 2
-        out = np.full((AUX_SIZE, AUX_SIZE), np.nan)
-        for i in range(AUX_SIZE):
-            for j in range(AUX_SIZE):
-                cell = (self._robot[0] + i - radius, self._robot[1] + j - radius)
-                if 0 <= cell[0] < self._grid.height and 0 <= cell[1] < self._grid.width:
-                    out[i, j] = 1.0 / (1.0 + self._age[cell])
-        return out
+        return _crop(1.0 / (1.0 + self._age), self._robot)
+
+
+class TrackerPredictor:
+    """The motion planner's belief tracker (EVAL-6) as an occupancy predictor.
+
+    Built the way the planner builds it at reset (same config, same episode seed),
+    so its scores are the planner's current occupancy belief around the robot.
+    """
+
+    def __init__(self, static: StaticInfo, config: TrackerConfig) -> None:
+        self._tracker = BeliefTracker(static.grid, config, seed=static.episode_seed or 0)
+        self._robot = static.start
+
+    def observe(self, obs: dict[str, np.ndarray]) -> None:
+        self._tracker.observe(obs)
+        self._robot = _robot_cell(obs)
+
+    def last_occupancy_scores(self) -> np.ndarray:
+        return _crop(self._tracker.occupancy_now(), self._robot)
 
 
 class RandomPredictor:
