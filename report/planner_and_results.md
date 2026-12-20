@@ -97,6 +97,6 @@ The RPPO Aux minus RPPO AUC differences for seeds 1–5 were −0.130, −0.292,
 
 ## Occupancy prediction
 
-On [300 shared freeze replays](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/blob/fab0196dc1206300773c7e244f3151f4925b39de/report/results_prediction.md), both predictors ranked hidden cells in the same 9 × 9 neighborhood. Only about 2.5% contained a worker. The tracker achieved average precision (AP) of 0.339 and area under the ROC curve (AUROC) of 0.796. Method 3 averaged 0.052 and 0.688 across five seeds. Random scores gave 0.025 and 0.506.
+On [300 shared freeze replays](results_prediction.md), both predictors ranked hidden cells in the same 9 × 9 neighborhood. Only about 2.5% contained a worker. The tracker achieved average precision (AP) of 0.339 and area under the ROC curve (AUROC) of 0.796. Method 3 averaged 0.052 and 0.688 across five seeds. Random scores gave 0.025 and 0.503.
 
 The shared replays contain observations from a different controller. On their own trajectories, the tracker scored 0.320 AP and 0.774 AUROC, while method 3 averaged 0.073 and 0.715. The auxiliary head ranked hidden cells above chance, but that signal did not yield a navigation advantage in these runs.
