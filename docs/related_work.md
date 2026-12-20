@@ -22,4 +22,11 @@ PPO, recurrent RL under partial observability, auxiliary losses, tuning.
 
 ## Planning and evaluation (Mohammed)
 
-Planning among moving obstacles, particle filters, statistics of RL results.
+1. **Phillips, M., & Likhachev, M. (2011).** [SIPP: Safe interval path planning for dynamic environments](https://doi.org/10.1109/ICRA.2011.5980306). In *2011 IEEE International Conference on Robotics and Automation* (pp. 5628–5635). IEEE.
+   - SIPP groups consecutive collision-free times at a location into safe intervals. Our robot has uncertain worker positions during outages, so it searches over individual arrival times and assigns costs to predicted occupancy. Waiting can reduce that cost if a worker is likely to pass.
+
+2. **Gordon, N. J., Salmond, D. J., & Smith, A. F. M. (1993).** [Novel approach to nonlinear/non-Gaussian Bayesian state estimation](https://doi.org/10.1049/ip-f-2.1993.0015). *IEE Proceedings F – Radar and Signal Processing, 140*(2), 107–113.
+   - The bootstrap filter represents a hidden state with samples that evolve under a motion model and are reweighted using observations. Our particles represent all four workers jointly, so the tracker can retain several explanations of an anonymous detection and propagate them while the sensor is off.
+
+3. **Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. G. (2021).** [Deep reinforcement learning at the edge of the statistical precipice](https://papers.nips.cc/paper/2021/hash/f514cec81cb148559cf475e7426eed5e-Abstract.html). *Advances in Neural Information Processing Systems, 34*, 29304–29320.
+   - The authors show how few training runs can make rankings based on point estimates unreliable and recommend reporting uncertainty. We show the five seed values alongside bootstrap intervals and preserve shared scenario draws across controllers. Additional test episodes cannot replace independent training runs.
