@@ -256,7 +256,7 @@ Replaced on 2026-11-25 (the original weeks 1–3 slipped). Dates are due dates f
 **Deliverables:**
 - Report: 8–20 pages excluding references, 1.5 line spacing, Arial 12, 1-inch margins.
 - Clean, reproducible code in Git.
-- Presentation: 15 minutes, as the guideline states; 10% of the final grade (project: 90%).
+- Presentation: 10 minutes, set by the lecturer for this semester (the guideline says 15), on December 25; 10% of the final grade (project: 90%).
 
 ---
 
@@ -340,3 +340,4 @@ Until 2026-12-06 development used provisional values: 6 workers, `f = 0.3`, `d �
 | 2026-12-17 | §10 planner prediction horizon and risk weight set | EVAL-7 validation grid search selected 3 steps and a weight of 4.0 |
 | 2026-12-19 | §5 training curriculum described | Without it no learned method reached distant goals; the same curriculum is used for methods 1–3 (RL-2, RL-4, RL-7) |
 | 2026-12-19 | §10 eval interval, success threshold, `λ`, `pos_weight`, training steps and Optuna budget set | Tuning and the 15 final runs finished (RL-3, RL-8, RL-9, RL-10); the 60% threshold was chosen after the runs, and 80% is still reported |
+| 2026-12-21 | §8 presentation set to 10 minutes | The lecturer gave every group 10 minutes and asked for the RL part only |

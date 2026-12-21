@@ -1,0 +1,23 @@
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize\setstretch{1.15}}
+\AtBeginEnvironment{Shaded}{\footnotesize\setstretch{1.0}}
+\usepackage{float}
+\floatplacement{figure}{H}
+\usepackage{caption}
+\captionsetup{font={small,stretch=1.1},labelfont=bf}
+\setlength{\emergencystretch}{3em}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+\raggedbottom
+\clubpenalty=500
+\widowpenalty=500
+\usepackage{titling}
+\setlength{\droptitle}{-5em}
+\pretitle{\begin{center}\LARGE}
+\posttitle{\par\end{center}\vskip 0.2em}
+\predate{\begin{center}\large}
+\postdate{\par\end{center}\vskip -1em}

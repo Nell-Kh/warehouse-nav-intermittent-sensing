@@ -1,0 +1,1 @@
+The three learned policies: shared observation, convolutional encoder, and either a four-frame stack (method 1) or an LSTM (methods 2 and 3, with method 3's occupancy head).

@@ -1,0 +1,9 @@
+flowchart LR
+    A["Latest observation"] --> B["Four-frame stack"]
+    A --> C["Single frame"]
+    B --> D["Convolutional encoder"]
+    C --> E["Convolutional encoder"]
+    D --> F["Method 1 actor and critic"]
+    E --> L["LSTM"]
+    L --> G["Methods 2 and 3 actor and critic"]
+    L --> H["Method 3 occupancy logits, 9 × 9"]
