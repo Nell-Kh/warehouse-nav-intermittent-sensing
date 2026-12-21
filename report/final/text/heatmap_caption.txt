@@ -1,0 +1,1 @@
+Test success (%) by consecutive outage length d (rows: 2, 4, 8, 11) and rule adherence p (columns: 0.5, 0.7, 0.9, 1.0); learned methods are means of five seeds. The freeze heuristic is omitted here; its values are in the tables of Section 6.

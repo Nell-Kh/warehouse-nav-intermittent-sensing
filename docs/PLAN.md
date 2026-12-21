@@ -18,7 +18,7 @@ From 2026-11-25 every task is a GitHub issue (`ENV-*`, `RL-*`, `EVAL-*`, `TEAM-*
 | No-outage share of training episodes | 10% | §2.8 |
 | Previous action as network input | No | §5 |
 | Evaluation action of learned methods | Sampled, seeded per scenario | §5 |
-| Presentation length | 15 minutes | §8 |
+| Presentation length | 15 minutes, 10 from 2026-12-21 at the lecturer's request | §8 |
 | PR approval | Any teammate in their own lane; Nell for environment, interfaces and SPEC | CONTRIBUTING |
 
 ## Done before the lanes
@@ -73,6 +73,13 @@ For the report, show individual seed values beside the intervals. Percentile int
 - [x] RL-9 (#29): Fifteen seeded experiments and selected checkpoint hashes (Zahi)
 - [x] RL-10 (#30): Validation data efficiency across all five seeds (Zahi)
 - [x] RL-11 (#31): Learned-method methodology with measured tuning and training values (Zahi)
+
+## Team
+
+- [ ] TEAM-2 (#6): [Related-work list](related_work.md). POMDPs and warehouse navigation, and planning and evaluation, are done; the learned-methods entries are pending (Zahi)
+- [x] TEAM-3 (#7): [Final report](../report/final_report.pdf), 20 pages plus references, built from the section files by `python report/final/build.py` (Nell)
+- [ ] TEAM-4 (#8): Presentation, 10 minutes, and demo video, on December 25 (Nell)
+- [x] TEAM-5 (#9): Fresh-clone reproducibility check on 2026-12-21, following the README on a separate Linux machine (Python 3.13) at `ad39fc8`: 536 tests passed, the scenario and 15 checkpoint hashes matched, and `scripts/evaluate.py --split test` regenerated all 19 runs (45,600 episodes, 18 minutes with 2 workers). The four summary tables in `report/figures/` came out byte-identical and the figures pixel-identical; the planner check printed `2087/2400 (86.96%)` (Nell)
 
 ## What the guideline grades, and where we cover it
 

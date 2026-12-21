@@ -1,0 +1,1 @@
+The search covered the learning rate (log-uniform, $10^{-4}$ to $10^{-3}$), entropy coefficient (log-uniform, 0.001 to 0.05), PPO clip coefficient (0.1 to 0.3), GAE parameter (0.90 to 0.99), update epochs (2, 4 or 8), minibatches (2 or 4), hidden width (128 or 256) and, for method 3, the occupancy loss weight (log-uniform, 0.05 to 2.0). The discount factor was fixed at 0.99.

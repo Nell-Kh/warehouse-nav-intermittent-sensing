@@ -10,7 +10,9 @@ Full design: [docs/SPEC.md](docs/SPEC.md) · Progress: [docs/PLAN.md](docs/PLAN.
 
 ## Status
 
-Working on `main`: the Gymnasium environment with generated layouts and pre-generated scenario splits (`whnav.env`), the PPO core and the auxiliary occupancy target (`whnav.agents`), the episode runner and results files (`whnav.eval`), and the A\* references and freeze heuristic (`whnav.planners`). The calibration pilot has locked the experiment's settings ([SPEC §9–10](docs/SPEC.md#9-calibration-pilot-env-7), `docs/pilot/`). Next: method 1, the planner's tracker and training on the final scenarios. Timeline: [SPEC §8](docs/SPEC.md#8-timeline).
+Complete. The final report is [report/final_report.pdf](report/final_report.pdf), and each section's source is in [report/](report/).
+
+On 2,400 held-out test scenarios, the motion-predicting planner succeeded in 86.96% of episodes, ahead of privileged A\* (85.50%) and last-seen A\* (80.63%). The best learned policy, PPO with four frames, reached 80.11% (mean of five seeds), recurrent PPO 70.48% and recurrent PPO with the auxiliary occupancy loss 60.54%. Full tables: [report/results_navigation.md](report/results_navigation.md).
 
 ## Setup
 
@@ -95,6 +97,16 @@ The four-controller validation evaluation took about 2 seconds with four workers
 pytest -q
 ```
 
+## Build the report
+
+The final report joins the section files in `report/` and needs [pandoc](https://pandoc.org) and XeLaTeX.
+
+```
+python report/final/build.py
+```
+
+This writes `report/final_report.pdf`.
+
 ## Repository layout
 
 ```
@@ -103,9 +115,12 @@ src/whnav/
   planners/   last-seen A*, privileged A*, freeze heuristic, motion-predicting planner
   agents/     PPO 4-frame, recurrent PPO, recurrent PPO + auxiliary loss
   eval/       metrics, statistics, plots
+scripts/      scenario generation, training, tuning, evaluation, figures
 configs/      experiment and hyperparameter settings
 tests/        unit and replay tests
-docs/         spec and plan
+docs/         spec, plan, related work, calibration pilot
+report/       report sections, figures and result tables
+  final/      builds report/final_report.pdf from the sections
 ```
 
 ## Team

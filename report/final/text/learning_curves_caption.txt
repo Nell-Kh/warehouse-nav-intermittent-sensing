@@ -1,0 +1,1 @@
+Validation success during training over 6M environment steps (thin lines: the five seeds; thick: their mean), and the auxiliary head's masked occupancy AUROC for method 3.
