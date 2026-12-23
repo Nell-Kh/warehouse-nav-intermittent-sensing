@@ -76,7 +76,7 @@ For the report, show individual seed values beside the intervals. Percentile int
 
 ## Team
 
-- [ ] TEAM-2 (#6): [Related-work list](related_work.md). POMDPs and warehouse navigation, and planning and evaluation, are done; the learned-methods entries are pending (Zahi)
+- [x] TEAM-2 (#6): [Related-work list](related_work.md) for all three lanes.
 - [x] TEAM-3 (#7): [Final report](../report/final_report.pdf), 20 pages plus references, built from the section files by `python report/final/build.py` (Nell)
 - [ ] TEAM-4 (#8): Presentation, 10 minutes, and demo video, on December 25 (Nell)
 - [x] TEAM-5 (#9): Fresh-clone reproducibility check on 2026-12-21, following the README on a separate Linux machine (Python 3.13) at `ad39fc8`: 536 tests passed, the scenario and 15 checkpoint hashes matched, and `scripts/evaluate.py --split test` regenerated all 19 runs (45,600 episodes, 18 minutes with 2 workers). The four summary tables in `report/figures/` came out byte-identical and the figures pixel-identical; the planner check printed `2087/2400 (86.96%)` (Nell)
