@@ -18,31 +18,31 @@ Collected for the report's Discussion (TEAM-2). One entry per paper: the full re
 
 ## Learned methods (Zahi)
 
-1. **Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017). Proximal Policy Optimization Algorithms. *arXiv preprint*, [arXiv:1707.06347](https://arxiv.org/abs/1707.06347).**
+1. **Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017).** Proximal Policy Optimization Algorithms. *arXiv preprint*, [arXiv:1707.06347](https://arxiv.org/abs/1707.06347).
    - Introduces PPO, which reuses on-policy rollouts for several minibatch updates. Its clipped objective limits the incentive to make large changes to action probabilities.
    - Methods 1–3 share the clipped PPO learner so we can compare their memory and occupancy supervision (SPEC §3–4). In evaluation, they sample from the learned action distribution with a seed for each scenario (SPEC §5).
 
-2. **Hausknecht, M., & Stone, P. (2015). Deep Recurrent Q-Learning for Partially Observable MDPs. In *Sequential Decision Making for Intelligent Agents: Papers from the AAAI 2015 Fall Symposium* (pp. 29–37). AAAI Press. [arXiv:1507.06527](https://arxiv.org/abs/1507.06527).**
+2. **Hausknecht, M., & Stone, P. (2015).** Deep Recurrent Q-Learning for Partially Observable MDPs. In *Sequential Decision Making for Intelligent Agents: Papers from the AAAI 2015 Fall Symposium* (pp. 29–37). AAAI Press. [arXiv:1507.06527](https://arxiv.org/abs/1507.06527).
    - DRQN uses an LSTM to integrate one frame at a time and compares it with a four-frame DQN on standard and flickering Atari games. Recurrence was a viable alternative to stacking, with advantages when observation quality changed.
    - Our methods 2 and 1 test the same memory choice with PPO under sensor outages (SPEC §3). Across five validation-selected seeds, the four-frame stack averaged 78.7% success versus 71.7% for recurrent PPO, whose results ranged from 62.2% to 81.6%.
 
-3. **Ni, T., Eysenbach, B., & Salakhutdinov, R. (2022). Recurrent Model-Free RL Can Be a Strong Baseline for Many POMDPs. In *Proceedings of the 39th International Conference on Machine Learning*, PMLR 162, 16691–16723. [PMLR](https://proceedings.mlr.press/v162/ni22a.html).**
+3. **Ni, T., Eysenbach, B., & Salakhutdinov, R. (2022).** Recurrent Model-Free RL Can Be a Strong Baseline for Many POMDPs. In *Proceedings of the 39th International Conference on Machine Learning*, PMLR 162, 16691–16723. [PMLR](https://proceedings.mlr.press/v162/ni22a.html).
    - Shows that recurrent model-free agents can compete with specialised POMDP methods when architecture and hyperparameters are chosen carefully.
    - This motivates recurrent PPO as our model-free memory baseline (SPEC §3). All five recurrent PPO seeds reached 60% validation success, but its mean learning-curve AUC was 0.468 versus 0.562 for PPO4 on this task (SPEC §6.1).
 
-4. **Jaderberg, M., Mnih, V., Czarnecki, W. M., Schaul, T., Leibo, J. Z., Silver, D., & Kavukcuoglu, K. (2017). Reinforcement Learning with Unsupervised Auxiliary Tasks. In *5th International Conference on Learning Representations* (ICLR). [arXiv:1611.05397](https://arxiv.org/abs/1611.05397).**
+4. **Jaderberg, M., Mnih, V., Czarnecki, W. M., Schaul, T., Leibo, J. Z., Silver, D., & Kavukcuoglu, K. (2017).** Reinforcement Learning with Unsupervised Auxiliary Tasks. In *5th International Conference on Learning Representations* (ICLR). [arXiv:1611.05397](https://arxiv.org/abs/1611.05397).
    - UNREAL trains a shared representation with auxiliary tasks such as pixel control and reward prediction, giving the agent learning signals beyond the main task reward.
    - Method 3 uses a masked occupancy loss to train the shared encoder and LSTM (SPEC §4). Its selected checkpoints averaged 59.9% validation success versus 71.7% for method 2, and on the shared replays its head reached AUROC 0.688 versus 0.796 for the planner's tracker (SPEC §6.2 and [prediction results](../report/results_prediction.md)). Its weaker tuning winner and slower early curriculum progression may also have contributed to the navigation gap ([methodology](../report/methodology_learned.md)).
 
-5. **Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. In *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 2623–2631). ACM. [DOI: 10.1145/3292500.3330701](https://doi.org/10.1145/3292500.3330701).**
+5. **Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019).** Optuna: A Next-generation Hyperparameter Optimization Framework. In *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 2623–2631). ACM. [DOI: 10.1145/3292500.3330701](https://doi.org/10.1145/3292500.3330701).
    - Introduces a framework that defines hyperparameter spaces as trials run and supports configurable search and early stopping.
    - We use Optuna's tree-structured Parzen estimator (TPE) sampler with pruning disabled. Each method had 16 trials of 999,424 steps, ranked by mean return on the same validation subset (SPEC §5 and §10).
 
-6. **Huang, S., Dossa, R. F. J., Ye, C., Braga, J., Chakraborty, D., Mehta, K., & Araújo, J. G. M. (2022). CleanRL: High-quality Single-file Implementations of Deep Reinforcement Learning Algorithms. *Journal of Machine Learning Research*, 23(274), 1–18. [JMLR](https://www.jmlr.org/papers/v23/21-1342.html).**
+6. **Huang, S., Dossa, R. F. J., Ye, C., Braga, J., Chakraborty, D., Mehta, K., & Araújo, J. G. M. (2022).** CleanRL: High-quality Single-file Implementations of Deep Reinforcement Learning Algorithms. *Journal of Machine Learning Research*, 23(274), 1–18. [JMLR](https://www.jmlr.org/papers/v23/21-1342.html).
    - Presents a library of self-contained and benchmarked implementations, with each algorithm variant in its own file.
    - Our trainers adapt CleanRL's PPO and recurrent PPO implementations to warehouse observations (SPEC §5). We reuse its PPO update and recurrent rollout and sequence minibatching, and credit the source files in the trainer headers.
 
-7. **Bengio, Y., Louradour, J., Collobert, R., & Weston, J. (2009). Curriculum Learning. In *Proceedings of the 26th Annual International Conference on Machine Learning* (pp. 41–48). ACM. [DOI: 10.1145/1553374.1553380](https://doi.org/10.1145/1553374.1553380).**
+7. **Bengio, Y., Louradour, J., Collobert, R., & Weston, J. (2009).** Curriculum Learning. In *Proceedings of the 26th Annual International Conference on Machine Learning* (pp. 41–48). ACM. [DOI: 10.1145/1553374.1553380](https://doi.org/10.1145/1553374.1553380).
    - Formalises training on easier examples first and shows how the order can improve learning and generalisation in vision and language tasks.
    - Our shared curriculum starts with short no-outage goals and expands to the full training mixture (SPEC §5). Without it, the policies in our no-outage pilots reached at most 1 of 80 validation goals. With it, PPO4 reached 48 and recurrent PPO reached 50 on those cases.
 
