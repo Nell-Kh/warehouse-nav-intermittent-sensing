@@ -125,6 +125,8 @@ report/       report sections, figures and result tables
   final/      builds report/final_report.pdf from the sections
 ```
 
+Three scripts in `scripts/` are development pilots and aren't needed to reproduce the results: `train_method1.py` trains PPO4 or recurrent PPO on no-outage scenarios and compares them with privileged A\*, `train_stage0_nooutage.py` is the curriculum pilot behind the 48 of 80 no-outage goals, and `benchmark_training.py` measured CPU training throughput for the training budget (RL-3).
+
 ## Team
 
 | Name | GitHub | Role |

@@ -1,8 +1,4 @@
-"""Measure CPU training throughput for PPO4 or recurrent PPO on the v2 train split.
-
-Before the trainer PRs merge, run this script with the matching trainer checkout
-on PYTHONPATH and run from that checkout so its configs and scenarios are used.
-"""
+"""Measure CPU training throughput for PPO4 or recurrent PPO on the v2 train split."""
 
 import argparse
 import json
