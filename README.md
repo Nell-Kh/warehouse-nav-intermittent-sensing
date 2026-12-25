@@ -14,6 +14,8 @@ Complete. The final report is [report/final_report.pdf](report/final_report.pdf)
 
 On 2,400 held-out test scenarios, the motion-predicting planner succeeded in 86.96% of episodes, ahead of privileged A\* (85.50%) and last-seen A\* (80.63%). The best learned policy, PPO with four frames, reached 80.11% (mean of five seeds), recurrent PPO 70.48% and recurrent PPO with the auxiliary occupancy loss 60.54%. Full tables: [report/results_navigation.md](report/results_navigation.md).
 
+The 10-minute presentation from December 25, 2026: [slides](docs/presentation/slides.pdf) and the [demo video](docs/presentation/demo_method1_vs_method3.mp4). In the video, on the same test scenario with 11-step outages, PPO with four frames reaches the goal and recurrent PPO with the auxiliary loss collides with a worker it never saw. `python scripts/make_demo_video.py` regenerates it once the [trained models](#trained-models) are set up.
+
 ## Setup
 
 Requires Python 3.10 or newer.
@@ -118,7 +120,7 @@ src/whnav/
 scripts/      scenario generation, training, tuning, evaluation, figures
 configs/      experiment and hyperparameter settings
 tests/        unit and replay tests
-docs/         spec, plan, related work, calibration pilot
+docs/         spec, plan, related work, calibration pilot, presentation
 report/       report sections, figures and result tables
   final/      builds report/final_report.pdf from the sections
 ```
