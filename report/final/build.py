@@ -179,6 +179,7 @@ def data_efficiency():
 def prediction_quality():
     # condensed for the page limit; the full version is report/results_prediction.md
     md = (HERE / "prediction.md").read_text(encoding="utf-8")
+    md = md.replace("](../figures/", "](figures/")  # repo-relative link, build-relative path
     md = re.sub(r"\| Method 3 seed \| AP \(all\).*?\n\n", "", md, flags=re.S)
     md = re.sub(r"Run `python scripts/prediction_quality.py`[^\n]*\n?", "", md)
     return "## Prediction quality\n\n" + shift(md, 1)
