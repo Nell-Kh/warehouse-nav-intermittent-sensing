@@ -7,7 +7,7 @@ Every predictor reads the same observation sequence: the freeze-heuristic robot 
 | Last-seen memory | 0.025 | 0.500 | 0.500 | 0.500 | — |
 | Random scores | 0.025 | 0.503 | 0.500 | 0.506 | — |
 
-![Precision–recall curves on the freeze-heuristic replays for all hidden cells, cells hidden by an outage, and cells outside the window.](figures/prediction_pr_curves.png)
+![Precision–recall curves on the freeze-heuristic replays for all hidden cells, cells hidden by an outage, and cells outside the window.](../figures/prediction_pr_curves.png)
 
 The planner's tracker ranks hidden cells far better than method 3's auxiliary head. Method 3 is consistent across seeds and clearly above chance, so the head learned some structure, but beyond the first few percent of recall its precision stays below about 0.15. The tracker knows the worker count, the turn rule and p̂; method 3 has to learn all of this from a weak, sparse signal (λ = 0.0945). Last-seen memory is at chance: workers move every step, so the cell where one was last seen is almost always empty by now. Both predictors have higher AUROC when the sensor is off than on the cells just outside the window.
 
