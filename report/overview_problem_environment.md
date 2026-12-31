@@ -4,7 +4,7 @@ A warehouse robot that loses its sensor for a few steps must keep moving among p
 
 ## Motivation
 
-Mobile robots in warehouses share aisles with human workers. Their sensors drop out in practice: a shelf or another worker blocks the view, a wireless link loses packets, or a busy onboard computer skips a reading. During such an outage the robot still has to act, using only what it saw before. Whether it should wait, keep going on its last picture of the aisle, or predict where the workers have moved depends on how long the outage lasts and how predictable the workers are.
+In the warehouse system described by Wurman et al. (2008), centrally coordinated robots bring shelves to workers. Here, one robot shares aisles with people who move independently. A blocked view, a lost packet or a busy processor can interrupt its readings. Should it wait, keep moving or predict where people will go? The answer may depend on how long the outage lasts and how predictably people move.
 
 ## Research question
 
@@ -34,7 +34,7 @@ Three non-learning references frame the results: last-seen A* (assumes workers s
 
 ## Main findings
 
-On the held-out test set the motion-predicting planner succeeded in 86.96% of the 2,400 scenarios, ahead of four-frame PPO (80.11%), the best learned method, and of privileged A* (85.50%), which sees the workers but does not predict them. Neither recurrent policy improved on four frames of history, and the auxiliary prediction loss did not help: method 3 reached 60.54%. Its prediction head ranks hidden cells above chance but far below the planner's tracker (AUROC 0.69 against 0.80). The details are in the navigation results, the [learned-method methodology](methodology_learned.md), the [data-efficiency results](results_data_efficiency.md) and the [prediction-quality results](results_prediction.md).
+On the held-out test set the motion-predicting planner succeeded in 86.96% of the 2,400 scenarios, compared with 80.11% for four-frame PPO, the best learned method. The overall difference from privileged A* (85.50%) was inconclusive. Neither recurrent policy improved on four frames of history, and the auxiliary prediction loss did not help: method 3 reached 60.54%. Its prediction head ranks hidden cells above chance but far below the planner's tracker (AUROC 0.69 against 0.80). The details are in the navigation results, the [learned-method methodology](methodology_learned.md), the [data-efficiency results](results_data_efficiency.md) and the [prediction-quality results](results_prediction.md).
 
 # Problem formulation
 
