@@ -89,6 +89,8 @@ def image_width(m):
 
 
 def clean(md):
+    # Keep Pandoc from interpreting the stars in two A* names as emphasis.
+    md = md.replace("A*", r"A\*")
     # an image followed by its own italic "*Figure N. ...*" paragraph: keep one caption
     md = re.sub(
         r"!\[[^\]]*\]\(([^)]+)\)(\{[^}]*\})?\n\n\*Figure [A-Z]?\d+\. (.+?)\*\n",

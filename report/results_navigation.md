@@ -1,6 +1,6 @@
 # Navigation on the held-out test set
 
-The motion-predicting planner reached the goal in **2,087 of 2,400 scenarios**. Its success rate was 6.85 percentage points higher than PPO4, the strongest learned method. Among the learned policies, four frames of history gave the highest mean success rate. Neither recurrent policy improved on it in any of the 16 consecutive-outage cells.
+The motion-predicting planner reached the goal in **2,087 of 2,400 scenarios**. PPO4 led the learned policies in all 16 consecutive-outage cells. Its overall success rates for seeds 1–5 were 81.9%, 80.2%, 80.6%, 79.3% and 78.6%.
 
 ## Overall outcomes
 
@@ -18,7 +18,9 @@ Each run covered the same 100 test bases under four worker rule-adherence probab
 
 ![Overall success, collision and deadline rates for all seven controllers](figures/overall_outcomes.png)
 
-Privileged A* sees every worker's current position but does not predict motion. The planner had 35 fewer collisions on the same 2,400 scenarios. Last-seen A* and PPO4 finished within one percentage point of each other, with more collisions for last-seen A* and more deadline failures for PPO4.
+The planner led PPO4 by 6.85 percentage points (95% bootstrap interval 3.2 to 10.4). Its overall lead over privileged A* was inconclusive at 1.46 points (−2.3 to 5.6). With uninterrupted sensing, the gap was 8.25 points (4.0 to 12.8). These exploratory 95% intervals resample the 100 bases jointly across runs and the five PPO4 seeds where applicable. For PPO4, adjusting for selection among three learned methods widens the interval to 2.5–11.2 points.
+
+Of the planner's 35 extra successes over privileged A*, 33 came with uninterrupted sensing. Last-seen A* and PPO4 finished within one percentage point of each other, with more collisions for last-seen A* and more deadline failures for PPO4.
 
 ## When did prediction help?
 
@@ -33,9 +35,9 @@ The planner's advantage varied with worker predictability. With two-step outages
 
 ![Differences in success with stars marking intervals that exclude zero](figures/success_differences.png)
 
-Of the 16 cells, intervals excluded zero in four for RPPO Aux minus RPPO, four for RPPO minus PPO4, and three for PPO4 minus the planner. All eleven differences were negative. The four RPPO versus PPO4 intervals excluding zero occurred at full rule adherence. The [intervals with individual seeds](figures/difference_by_seed.csv) and [all three outcomes per seed](figures/navigation_by_seed.csv) give the underlying values.
+Of the 16 cells, intervals excluded zero in four for RPPO Aux minus RPPO, four for RPPO minus PPO4, and three for PPO4 minus the planner. All eleven differences were negative. The four RPPO versus PPO4 intervals excluding zero occurred at full rule adherence. The [intervals with individual seeds](figures/difference_by_seed.csv) and the [outcomes by seed](figures/navigation_by_seed.csv) give the underlying values.
 
-We used 10,000 percentile bootstrap draws per comparison, with random seed 0. Within each cell we resampled the 100 bases jointly across runs. We paired training seeds for RPPO Aux and RPPO, drew independent seeds for RPPO and PPO4, and kept the planner's single run fixed across training-seed draws. The two learned-method contrasts use 95% intervals. For the comparison with the planner we selected the learned method by overall test success and divided the 5% error rate by three to account for that choice. These intervals do not adjust across the 16 cells. Five training seeds give limited information about run-to-run variation.
+We used 10,000 percentile bootstrap draws per comparison, with random seed 0. Within each cell we resampled the 100 bases jointly across runs. We paired training seeds for RPPO Aux and RPPO, drew independent seeds for RPPO and PPO4, and kept the planner's single run fixed across training-seed draws. The two learned-method contrasts use 95% intervals. For the cell comparisons with the planner we selected the learned method by overall test success and divided the 5% error rate by three to account for that choice. These intervals do not adjust across the 16 cells. Five training seeds give limited information about run-to-run variation.
 
 The auxiliary policy's lower mean success cannot be attributed solely to its prediction loss. Its [tuning and early curriculum performance](methodology_learned.md) were weaker, and the [validation learning curves](results_data_efficiency.md) show substantial differences across runs.
 
@@ -56,3 +58,22 @@ Even with uninterrupted sensing, the planner went from 82% success, 18% collisio
 ![Deadline rates by outage duration and rule adherence](figures/deadline_heatmaps.png)
 
 The [reproduction instructions](../README.md#reproduce-the-results) use the validation-selected [models-v1 checkpoints](https://github.com/Nell-Kh/warehouse-nav-intermittent-sensing/releases/tag/models-v1). The [overall table](figures/navigation_overall.csv) and [cell contrasts](figures/difference_intervals.csv) retain full precision. Each figure also has a vector PDF with the same filename stem in [figures](figures/).
+
+To reproduce the overall and no-outage intervals from the test CSVs, run this from the repository root. Each call uses seed 0 and 10,000 draws. The final call applies the same selection adjustment as the cell comparisons.
+
+```python
+from pathlib import Path
+
+from scripts.make_figures import load_results
+from whnav.eval.stats import compare_methods
+
+test = load_results(Path("results"), "test")
+for rows, reference, alpha in [
+    (test, "ppo4", 0.05),
+    (test, "privileged", 0.05),
+    (test[test["pattern"] == "none"], "privileged", 0.05),
+    (test, "ppo4", 0.05 / 3),
+]:
+    gap = compare_methods(rows, "planner", reference, resample_bases=True, alpha=alpha)
+    print(reference, 100 * gap.mean_difference, [100 * bound for bound in gap.ci])
+```
